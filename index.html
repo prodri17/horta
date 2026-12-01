@@ -36,7 +36,12 @@ h3{margin:18px 0 6px;font-size:15px;color:var(--mu);text-transform:uppercase;let
 .seg{display:flex;gap:6px;margin:8px 0}.seg button{flex:1}.seg button.on{background:var(--ac);color:var(--pn);border-color:var(--ac)}
 .mu,small.mu{color:var(--mu)}small{font-size:13px}.nt{padding:2px 0 6px 34px;cursor:pointer;font-size:14px}
 .fl{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0}.fl input{width:90px}
-.map{overflow:auto;height:58vh;background:#fff;border:1px solid var(--bd);border-radius:12px}.map svg{display:block}
+.map{overflow:auto;height:58vh;background:#fff;border:1px solid var(--bd);border-radius:12px}.map svg{display:block;margin:auto}
+body.mv{padding-bottom:0;overflow:hidden;height:100dvh}
+body.mv main{max-width:none;height:calc(100dvh - var(--hh) - var(--nh));padding:6px 8px;display:flex;flex-direction:column;position:relative}
+body.mv .map{flex:1;min-height:0;height:auto;border-radius:10px}body.mv .g2{margin:0 0 6px}body.mv .mhint{margin:4px 2px 0;font-size:12px}
+body.mv .msel{position:absolute;left:12px;right:12px;bottom:12px;max-height:45%;overflow:auto;z-index:3;box-shadow:0 4px 16px rgba(0,0,0,.35);margin:0}
+:root{--hh:56px;--nh:calc(62px + env(safe-area-inset-bottom))}
 textarea{min-height:60px}
 </style>
 </head>
@@ -116,7 +121,7 @@ if(UI.share)h+=`<textarea readonly rows="8" id="sh">${esc(UI.share)}</textarea><
 h+=l.itens.map(it=>{const p=D.plants.find(x=>x.id===it.p);if(!p)return'';const z=zoneOf(p);return`<div class="row col"><label class="chk"><input type="checkbox" data-c="li:${it.p}" ${it.d?'checked':''}><span class="${it.d?'dn':''}">${T(p.t).e} <b>${esc(pn(p))}</b> <small class="mu">#${pnum(p)}${z?' · '+esc(z.n):''} · ${pos(p)}</small></span></label>${noteBox(p)}</div>`}).join('');
 return h+`<button class="dng" data-a="${q?'dell!':'dell'}" data-id="${l.id}">${q?'Confirmar: apagar lista':'Apagar lista'}</button>`}
 /* ---- mapa (só leitura) ---- */
-function vMa(){if(!D)return'<p class="mu">Sem plano carregado.</p>';const w=D.plot.w,ph=D.plot.h,px=Math.round(Math.min(innerWidth,640)*UI.mz),k=px/w,sc=spCount();
+function vMa(){if(!D)return'<p class="mu">Sem plano carregado.</p>';const w=D.plot.w,ph=D.plot.h,aw=innerWidth-16,ah=Math.max(240,innerHeight-236),px=Math.round(Math.min(aw,ah*w/ph)*UI.mz),k=px/w,sc=spCount();
 let s=`<svg id="mp" viewBox="0 0 ${w} ${ph}" width="${px}" height="${Math.round(ph*k)}" xmlns="http://www.w3.org/2000/svg">`;
 if(D.bg&&!D.bgHide){const er=(D.bg.er||[]).map(e=>`<path d="${e.p.map((q,i)=>(i?'L':'M')+q[0]+' '+q[1]).join('')}${e.p.length<2?'L'+e.p[0][0]+' '+e.p[0][1]:''}" fill="none" stroke="#000" stroke-width="${e.r*2}" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
 s+=`<mask id="bm" maskUnits="userSpaceOnUse" x="-1e5" y="-1e5" width="3e5" height="3e5"><rect x="-1e5" y="-1e5" width="3e5" height="3e5" fill="#fff"/>${er}</mask><image href="${D.bg.src}" x="0" y="0" width="${D.bg.w}" height="${D.bg.h}" preserveAspectRatio="none" mask="url(#bm)" opacity="${D.bg.o||1}"/>`}
@@ -130,8 +135,8 @@ D.zones.forEach(z=>{const q=z.pts,c=[q.reduce((a,p)=>a+p[0],0)/q.length,q.reduce
 s+='</svg>';
 let h=`<div class="g2"><select data-c="msp"><option value="">Todas as espécies</option>${D.lib.filter(t=>sc[t.id]).sort((a,b)=>a.n.localeCompare(b.n,'pt')).map(t=>`<option value="${t.id}"${UI.msp===t.id?' selected':''}>${esc(t.e+' '+t.n)}</option>`).join('')}</select><div class="g2" style="margin:0"><button data-a="mz-">−</button><button data-a="mz+">＋</button></div></div><div class="map" id="mw">${s}</div>`;
 const p=D.plants.find(x=>x.id===UI.msel);
-if(p){const z=zoneOf(p);h+=`<div class="card"><b>${T(p.t).e} ${esc(pn(p))}</b> <small class="mu">#${pnum(p)}${z?' · '+esc(z.n):''} · ${pos(p)}</small>${noteBox(p)}<button data-a="mtask" data-id="${p.id}" style="width:100%">✓ Criar tarefa para esta planta</button></div>`}
-else h+='<p class="mu">Toca numa planta para ver a nota. Usa ＋ / − para aproximar e arrasta para te deslocares.</p>';
+if(p){const z=zoneOf(p);h+=`<div class="card msel"><b>${T(p.t).e} ${esc(pn(p))}</b> <small class="mu">#${pnum(p)}${z?' · '+esc(z.n):''} · ${pos(p)}</small>${noteBox(p)}<button data-a="mtask" data-id="${p.id}" style="width:100%">✓ Criar tarefa para esta planta</button></div>`}
+else h+='<p class="mu mhint">Toca numa planta para ver a nota. Usa ＋ / − para aproximar e arrasta para te deslocares.</p>';
 return h}
 const views={al:vAl,ta:()=>vTa(),li:vLi,ma:vMa};
 function errCard(){if(!err)return'';
@@ -139,9 +144,10 @@ if(/LOGIN/.test(err))return`<div class="card"><b>🌱 Horta</b><br><small class=
 if(/SETUP/.test(err))return`<div class="card wa"><b>Falta ligar a app à Google</b><br><small>O ID de cliente ainda não está configurado (config.js).</small></div>`;
 if(/OFFLINE/.test(err))return`<div class="card wa"><b>Sem ligação</b><br><small>Ainda não há dados guardados neste aparelho. Liga-te à internet e abre a app outra vez.</small></div>`;
 return`<div class="card rd"><b>Não consegui abrir o plano</b><br>${esc(err)}</div>`}
-function draw(){const keep=view==='ma'&&$('mw')?[$('mw').scrollLeft,$('mw').scrollTop]:null;
+function draw(){document.body.classList.toggle('mv',view==='ma');const keep=view==='ma'&&$('mw')?[$('mw').scrollLeft,$('mw').scrollTop]:null;
 $('v').innerHTML=errCard()+((D||view==='al')?views[view]():(err?'':'<p class="mu">A carregar o plano do Google Drive…</p>'));
 document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));if(keep&&$('mw')){$('mw').scrollLeft=keep[0];$('mw').scrollTop=keep[1]}}
+addEventListener('resize',()=>{if(view==='ma')draw()});
 /* ---- ações ---- */
 function act(a,d){const L=()=>M.listas.find(x=>x.id===UI.lid);
 if(a==='v'){view=d.v;UI.delAsk=null;draw();scrollTo(0,0)}
