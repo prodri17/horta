@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Horta</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2f6b4f">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#eef2ee;--pn:#fff;--tx:#1f2a24;--mu:#66736b;--ac:#2f6b4f;--bd:#d3dcd5;--wa:#ffe08a;--wt:#3d2e00;--rd:#ffb8b8;--rt:#4a0000;--hi:#e4f1e8;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#141a16;--pn:#1d2520;--tx:#e6ede8;--mu:#93a39a;--ac:#6fcf97;--bd:#33403a;--hi:#24352b;color-scheme:dark}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font:16px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--tx);padding-bottom:calc(66px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--pn);border-bottom:1px solid var(--bd)}
+header b{flex:1;font-size:18px}#sync{font-size:12px;color:var(--mu)}
+main{padding:12px 14px;max-width:640px;margin:0 auto}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--pn);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;color:var(--mu);padding:8px 0 6px;font-size:20px;line-height:1.1}
+nav button small{display:block;font-size:11px}nav button.on{color:var(--ac);font-weight:700}
+button,input,select,textarea{font:inherit;color:inherit;background:var(--pn);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;min-height:44px}
+button{cursor:pointer}button.pri{background:var(--ac);color:var(--pn);border-color:var(--ac);font-weight:600}
+button.dng{color:#b3261e;border-color:#b3261e;width:100%;margin-top:14px}
+input,select,textarea{width:100%}input[type=checkbox]{width:24px;height:24px;min-height:0;flex:none}
+h3{margin:18px 0 6px;font-size:15px;color:var(--mu);text-transform:uppercase;letter-spacing:.04em}
+.card{background:var(--pn);border:1px solid var(--bd);border-radius:14px;padding:12px;margin:8px 0}
+.card.wa{background:var(--wa);color:var(--wt);border-color:#d9b94a}.card.rd{background:var(--rd);color:var(--rt);border-color:#d98a8a}
+.card.tap{cursor:pointer}.card summary{cursor:pointer;font-weight:600}
+.row{display:flex;align-items:center;gap:8px;padding:8px 4px;border-bottom:1px solid var(--bd)}.row.col{flex-direction:column;align-items:stretch;gap:2px}
+.row.hi{background:var(--hi);border-radius:8px}.row>span:first-child{min-width:78px}
+.chk{display:flex;gap:10px;align-items:flex-start;flex:1;cursor:pointer}.dn{text-decoration:line-through;color:var(--mu)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.bar{display:flex;align-items:center;gap:8px;justify-content:space-between;margin:6px 0}
+.pb{height:8px;background:var(--bd);border-radius:6px;overflow:hidden;margin-top:6px}.pb i{display:block;height:100%;background:var(--ac)}
+.seg{display:flex;gap:6px;margin:8px 0}.seg button{flex:1}.seg button.on{background:var(--ac);color:var(--pn);border-color:var(--ac)}
+.mu,small.mu{color:var(--mu)}small{font-size:13px}.nt{padding:2px 0 6px 34px;cursor:pointer;font-size:14px}
+.fl{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0}.fl input{width:90px}
+.map{overflow:auto;height:58vh;background:#fff;border:1px solid var(--bd);border-radius:12px}.map svg{display:block}
+textarea{min-height:60px}
+</style>
+</head>
+<body>
+<header><b id="ttl">🌱 Horta</b><span id="sync"></span><button id="rf" data-a="rf" title="Atualizar">↻</button></header>
+<main id="v"></main>
+<nav>
+<button data-a="v" data-v="al">⚠<small>Alertas</small></button>
+<button data-a="v" data-v="ta">✓<small>Tarefas</small></button>
+<button data-a="v" data-v="li">☰<small>Listas</small></button>
+<button data-a="v" data-v="ma">🗺<small>Mapa</small></button>
+</nav>
+<script src="config.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="api.js"></script>
+<script>
+const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),uid=()=>Math.random().toString(36).slice(2,9);
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),hoje=()=>iso(new Date());
+const fmtD=s=>new Date(s+'T12:00:00').toLocaleDateString('pt-PT',{weekday:'short',day:'2-digit',month:'2-digit'}),fmtT=s=>new Date(s).toLocaleString('pt-PT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+const num=v=>String(v).replace('.',','),LV={yellow:'amarelo',orange:'laranja',red:'vermelho'};
+let D=null,M={tarefas:[],listas:[],notas:{},cfg:{}},W=null,wErr='',err='',view='al',st=0;
+const UI={lid:null,nl:false,delAsk:null,editN:null,share:'',q:'',br:'z',mz:1,msel:null,msp:'',pre:''};
+function ind(m){$('sync').textContent=m}
+function save(){clearTimeout(st);ind('A guardar…');st=setTimeout(async()=>{try{await run('guardarTelemovel',JSON.stringify(M));ind('Guardado ✓')}catch(e){ind('⚠ Não guardou: '+e)}},500)}
+/* ---- plano ---- */
+const T=id=>(D&&D.lib.find(t=>t.id===id))||{n:'?',e:'🌱',c:'#999'};
+const inPoly=(x,y,q)=>{let c=false;for(let i=0,j=q.length-1;i<q.length;j=i++){if((q[i][1]>y)!==(q[j][1]>y)&&x<(q[j][0]-q[i][0])*(y-q[i][1])/(q[j][1]-q[i][1])+q[i][0])c=!c}return c};
+const parea=q=>Math.abs(q.reduce((a,p,i)=>{const r=q[(i+1)%q.length];return a+p[0]*r[1]-r[0]*p[1]},0)/2);
+function zoneOf(p){let b=null,ba=1e18;for(const z of D.zones||[]){if(z._a<ba&&inPoly(p.x,p.y,z.pts)){b=z;ba=z._a}}return b}
+const pn=p=>p.n||T(p.t).n,pnote=p=>M.notas[p.id]!==undefined?M.notas[p.id]:(p.note||''),snote=p=>T(p.t).note||'',pos=p=>(p.x/100).toFixed(0)+', '+(p.y/100).toFixed(0)+' m',pnum=p=>D.plants.indexOf(p)+1;
+function emo(id){id=+id;if(id===1)return'☀️';if(id===2)return'🌤️';if(id===3)return'⛅';if([4,5,25,27].includes(id))return'☁️';if([16,17,26].includes(id))return'🌫️';if(id===18)return'🌨️';if([19,20,23].includes(id))return'⛈️';if(id===22)return'❄️';if(id>=6&&id<=15)return'🌧️';return'🌡️'}
+/* ---- carregar ---- */
+async function load(){err='';try{ind('A ler o plano…');const p=await run('planoMovel');D=JSON.parse(p.texto);D.zones=D.zones||[];D.feats=D.feats||[];D.zones.forEach(z=>z._a=parea(z.pts));
+const t=await run('lerTelemovel');M=Object.assign({tarefas:[],listas:[],notas:{},cfg:{}},t?JSON.parse(t):{});ind('Plano de '+fmtT(p.atualizado)+(p.offline?' · sem rede':''))}catch(e){err=String(e);ind('')}draw()}
+async function meteo(){wErr='';try{W=await run('meteoMovel',M);save()}catch(e){W=null;wErr='Sem ligação ao IPMA: '+e}draw()}
+/* ---- alertas ---- */
+const cfg=()=>Object.assign({tmax:35,tmin:3,chuva:50,secoDias:10,secoLimiar:25},W&&W.cfg||{},M.cfg||{});
+function flags(d){const c=cfg(),f=[],tx=+d.tMax,tn=+d.tMin,pr=+(d.precipitaProb ?? d.precipaProb);if(tx>=c.tmax)f.push('🔥');if(tn<=c.tmin)f.push('❄️');if(pr>=c.chuva)f.push('🌧️');return f}
+function vAl(){if(!W)return`<p class="mu">${esc(wErr||'A consultar o IPMA…')}</p>`;const c=cfg(),s=W.seca,al=s.total>c.secoDias;
+let h=`<section class="card ${al?'wa':''}"><b>☀️ ${s.total} dias seguidos sem chuva</b><br><small>${s.passados} já passados + ${s.previstos} previstos · avisa com mais de ${c.secoDias} dias (chuva abaixo de ${c.secoLimiar}%)</small></section>`;
+W.avisos.forEach(w=>h+=`<section class="card ${w.awarenessLevelID==='yellow'?'wa':'rd'}"><b>⚠ ${esc(w.awarenessTypeName)}</b> (${esc(LV[w.awarenessLevelID]||w.awarenessLevelID)})<br><small>${w.startTime?esc(String(w.startTime).replace('T',' ').slice(0,16))+' → '+esc(String(w.endTime||'').replace('T',' ').slice(0,16)):''}${w.text?(w.startTime?' · ':'')+esc(w.text):''}</small></section>`);
+if(!W.avisos.length)h+='<p class="mu">Sem avisos do IPMA (amarelo, laranja ou vermelho) para o distrito de Évora.</p>';
+h+='<h3>Próximos 5 dias · Évora</h3>'+W.prev.map(d=>`<div class="row ${flags(d).length?'hi':''}"><span>${fmtD(d.forecastDate)}</span><span>${emo(d.idWeatherType)}</span><span style="flex:1">${num(d.tMin)}° / ${num(d.tMax)}°</span><span>🌧 ${num((d.precipitaProb ?? d.precipaProb))}%</span><span>${flags(d).join('')}</span></div>`).join('');
+h+=`<details class="card"><summary>Limites dos alertas</summary>`+[['tmax','🔥 máxima ≥ (°C)'],['tmin','❄️ mínima ≤ (°C)'],['chuva','🌧️ chuva ≥ (%)'],['secoDias','☀️ avisar com mais de (dias secos)'],['secoLimiar','☀️ dia seco se chuva < (%)']].map(([k,l])=>`<label class="fl">${l}<input type="number" step="any" data-c="cfg:${k}" value="${c[k]}"></label>`).join('')+`<p class="mu">Estes limites valem também para os emails diários.</p></details>`;
+return h+`<p class="mu">Fonte: IPMA${W.atualizado?' · atualizado '+esc(String(W.atualizado).replace('T',' ').slice(0,16)):''}</p>`}
+/* ---- tarefas ---- */
+function vTa(){const zs=D?D.zones:[],h0=hoje();
+let h=`<form class="card" id="tf"><input id="nt" placeholder="Nova tarefa (ex.: podar oliveiras)" autocomplete="off" value="${esc(UI.pre)}"><div class="g2"><input type="date" id="nd"><select id="nz"><option value="">Qualquer zona</option>${zs.map(z=>`<option value="${z.id}">${esc(z.n)}</option>`).join('')}</select></div><label class="chk" style="align-items:center"><input type="checkbox" id="nc"> 🔔 Lembrete no Calendário (às 9h)</label><button class="pri" type="submit" style="width:100%;margin-top:8px">＋ Adicionar</button></form>`;UI.pre='';
+const L=M.tarefas;[['Atrasadas',t=>!t.done&&t.due&&t.due<h0],['Hoje',t=>!t.done&&t.due===h0],['Próximas',t=>!t.done&&t.due&&t.due>h0],['Sem data',t=>!t.done&&!t.due],['Feitas',t=>t.done]].forEach(([n,f])=>{const a=L.filter(f).sort((x,y)=>(x.due||'z').localeCompare(y.due||'z'));if(a.length)h+=`<h3>${n} <small class="mu">${a.length}</small></h3>`+a.map(taRow).join('')});
+return h+(L.length?'':'<p class="mu">Ainda não há tarefas.</p>')}
+function taRow(t){const z=(D?D.zones:[]).find(z=>z.id===t.zona),q=UI.delAsk===t.id;return`<div class="row"><label class="chk"><input type="checkbox" data-c="done:${t.id}" ${t.done?'checked':''}><span class="${t.done?'dn':''}">${esc(t.t)}<small class="mu">${t.due?' · '+fmtD(t.due):''}${z?' · '+esc(z.n):''}${t.ev?' · 🔔':''}</small></span></label><button data-a="${q?'delt!':'delt'}" data-id="${t.id}">${q?'Apagar?':'✕'}</button></div>`}
+async function addTask(){const t=$('nt').value.trim();if(!t)return;const k={id:uid(),t,due:$('nd').value||'',zona:$('nz').value,done:false,ev:''};
+if(k.due&&$('nc').checked){try{k.ev=await run('agendar',{titulo:t,data:k.due})}catch(e){ind('⚠ Calendário: '+e)}}M.tarefas.push(k);save();draw()}
+/* ---- listas ---- */
+const spCount=()=>{const c={};D.plants.forEach(p=>c[p.t]=(c[p.t]||0)+1);return c};
+function mkList(name,z,s,soNota){const zn=D.zones.find(x=>x.id===z),sn=s&&T(s).n,zk=p=>(zoneOf(p)||{n:'~'}).n;
+const ps=D.plants.filter(p=>(!z||(zoneOf(p)||{}).id===z)&&(!s||p.t===s)&&(!soNota||pnote(p)||snote(p))).sort((a,b)=>zk(a).localeCompare(zk(b),'pt')||pn(a).localeCompare(pn(b),'pt')||pnum(a)-pnum(b));
+const l={id:uid(),n:name||[sn||'Plantas',zn?zn.n:''].filter(Boolean).join(' · '),itens:ps.map(p=>({p:p.id,d:false}))};M.listas.unshift(l);UI.lid=l.id;UI.nl=false;save();draw()}
+function vLi(){if(!D)return'<p class="mu">Sem plano carregado.</p>';
+if(UI.lid){const l=M.listas.find(x=>x.id===UI.lid);if(l)return vList(l);UI.lid=null}
+let h='';if(UI.nl){const sc=spCount();h+=`<div class="card"><b>Nova lista de trabalho</b><input id="nln" placeholder="Nome (opcional)" style="margin-top:8px"><div class="g2"><select id="nlz"><option value="">Todas as zonas</option>${D.zones.map(z=>`<option value="${z.id}">${esc(z.n)}</option>`).join('')}</select><select id="nls"><option value="">Todas as espécies</option>${D.lib.filter(t=>sc[t.id]).sort((a,b)=>a.n.localeCompare(b.n,'pt')).map(t=>`<option value="${t.id}">${esc(t.e+' '+t.n)} (${sc[t.id]})</option>`).join('')}</select></div><label class="chk" style="align-items:center"><input type="checkbox" id="nlq"> Só plantas com nota</label><div class="g2"><button class="pri" data-a="nlmk">Criar</button><button data-a="nlx">Cancelar</button></div></div>`}
+else h+=`<div class="bar"><b>Listas de trabalho</b><button class="pri" data-a="nl">＋ Nova</button></div>`;
+M.listas.forEach(l=>{const n=l.itens.length,d=l.itens.filter(i=>i.d).length;h+=`<div class="card tap" data-a="ol" data-id="${l.id}"><b>${esc(l.n)}</b><br><small class="mu">${d}/${n} feitos</small><div class="pb"><i style="width:${n?100*d/n:0}%"></i></div></div>`});
+if(!M.listas.length&&!UI.nl)h+='<p class="mu">Cria uma lista para trabalhar no terreno, por exemplo «Poda · olival».</p>';
+return h+`<h3>Consultar</h3><div class="seg"><button data-a="br" data-v="z" class="${UI.br==='z'?'on':''}">Por zona</button><button data-a="br" data-v="s" class="${UI.br==='s'?'on':''}">Por espécie</button></div><input id="q" placeholder="Pesquisar espécie" value="${esc(UI.q)}"><div id="bl">${brw()}</div>`}
+function brw(){const q=UI.q.trim().toLowerCase(),sc=spCount();let h='';
+const spl=ps=>{const c={};ps.forEach(p=>c[p.t]=(c[p.t]||0)+1);return Object.keys(c).map(id=>[T(id),c[id]]).filter(([t])=>!q||t.n.toLowerCase().includes(q)).sort((a,b)=>a[0].n.localeCompare(b[0].n,'pt'))};
+if(UI.br==='z'){const zs=D.zones.concat([{id:'',n:'(sem zona)',note:''}]);zs.forEach(z=>{const ps=D.plants.filter(p=>((zoneOf(p)||{}).id||'')===z.id),a=spl(ps);if(!ps.length||(q&&!a.length))return;
+h+=`<details class="card"><summary>${esc(z.n)} <small class="mu">${ps.length} plantas</small></summary>${z.note?`<p class="mu">${esc(z.note)}</p>`:''}${a.map(([t,n])=>`<div class="row"><span style="flex:1">${t.e} ${esc(t.n)}${t.note?`<br><small class="mu">📝 ${esc(t.note)}</small>`:''}</span><b>${n}</b></div>`).join('')}${z.id!==undefined?`<button data-a="mkz" data-id="${z.id}" style="width:100%;margin-top:8px">☰ Criar lista desta zona</button>`:''}</details>`})}
+else D.lib.filter(t=>sc[t.id]&&(!q||t.n.toLowerCase().includes(q))).sort((a,b)=>a.n.localeCompare(b.n,'pt')).forEach(t=>{h+=`<div class="row"><span style="flex:1">${t.e} <b>${esc(t.n)}</b>${t.note?`<br><small class="mu">📝 ${esc(t.note)}</small>`:''}</span><b>${sc[t.id]}</b><button data-a="mks" data-id="${t.id}">☰</button></div>`});
+return h||'<p class="mu">Nada encontrado.</p>'}
+function lTxt(l){return l.n+'\n'+l.itens.map(it=>{const p=D.plants.find(x=>x.id===it.p);if(!p)return'';const z=zoneOf(p),n=pnote(p);return(it.d?'[x] ':'[ ] ')+T(p.t).e+' '+pn(p)+' #'+pnum(p)+(z?' ('+z.n+')':'')+' '+pos(p)+(n?' - '+n:'')}).filter(Boolean).join('\n')}
+function noteBox(p){return UI.editN===p.id?`<textarea id="ne" rows="2">${esc(pnote(p))}</textarea><div class="g2"><button class="pri" data-a="nsave" data-id="${p.id}">Guardar nota</button><button data-a="ncancel">Cancelar</button></div>`:`<div class="nt" data-a="nedit" data-id="${p.id}">${pnote(p)?'📝 '+esc(pnote(p)):'<span class="mu">＋ nota</span>'}${snote(p)?'<br><small class="mu">Espécie: '+esc(snote(p))+'</small>':''}</div>`}
+function vList(l){const n=l.itens.length,d=l.itens.filter(i=>i.d).length,q=UI.delAsk===l.id;
+let h=`<div class="bar"><button data-a="back">‹ Voltar</button><b style="flex:1;text-align:right">${esc(l.n)}</b></div><div class="pb"><i style="width:${n?100*d/n:0}%"></i></div><p class="mu">${d}/${n} feitos</p><div class="g2"><button data-a="clr">Limpar visto</button><button data-a="shr">Partilhar</button></div>`;
+if(UI.share)h+=`<textarea readonly rows="8" id="sh">${esc(UI.share)}</textarea><p class="mu">Copia este texto (ex.: para o WhatsApp).</p>`;
+h+=l.itens.map(it=>{const p=D.plants.find(x=>x.id===it.p);if(!p)return'';const z=zoneOf(p);return`<div class="row col"><label class="chk"><input type="checkbox" data-c="li:${it.p}" ${it.d?'checked':''}><span class="${it.d?'dn':''}">${T(p.t).e} <b>${esc(pn(p))}</b> <small class="mu">#${pnum(p)}${z?' · '+esc(z.n):''} · ${pos(p)}</small></span></label>${noteBox(p)}</div>`}).join('');
+return h+`<button class="dng" data-a="${q?'dell!':'dell'}" data-id="${l.id}">${q?'Confirmar: apagar lista':'Apagar lista'}</button>`}
+/* ---- mapa (só leitura) ---- */
+function vMa(){if(!D)return'<p class="mu">Sem plano carregado.</p>';const w=D.plot.w,ph=D.plot.h,px=Math.round(Math.min(innerWidth,640)*UI.mz),k=px/w,sc=spCount();
+let s=`<svg id="mp" viewBox="0 0 ${w} ${ph}" width="${px}" height="${Math.round(ph*k)}" xmlns="http://www.w3.org/2000/svg">`;
+if(D.bg&&!D.bgHide){const er=(D.bg.er||[]).map(e=>`<path d="${e.p.map((q,i)=>(i?'L':'M')+q[0]+' '+q[1]).join('')}${e.p.length<2?'L'+e.p[0][0]+' '+e.p[0][1]:''}" fill="none" stroke="#000" stroke-width="${e.r*2}" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
+s+=`<mask id="bm" maskUnits="userSpaceOnUse" x="-1e5" y="-1e5" width="3e5" height="3e5"><rect x="-1e5" y="-1e5" width="3e5" height="3e5" fill="#fff"/>${er}</mask><image href="${D.bg.src}" x="0" y="0" width="${D.bg.w}" height="${D.bg.h}" preserveAspectRatio="none" mask="url(#bm)" opacity="${D.bg.o||1}"/>`}
+(D.beds||[]).forEach(b=>s+=`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="${b.c||'#8b5e3c'}" fill-opacity=".35" stroke="${b.c||'#8b5e3c'}" stroke-width="${2/k}"/>`);
+D.zones.forEach(z=>s+=`<path d="${z.pts.map((q,i)=>(i?'L':'M')+q[0]+' '+q[1]).join('')}Z" fill="${z.c}" fill-opacity=".14" stroke="${z.c}" stroke-width="${2/k}" stroke-dasharray="${8/k} ${5/k}"/>`);
+(D.lines||[]).filter(l=>l.kind).forEach(l=>{const d=l.pts.map((q,i)=>(i?'L':'M')+q.x+' '+q.y).join('');s+=`<path d="${d}" fill="none" stroke="${l.c}" stroke-width="${Math.max(l.w,2/k)}" stroke-opacity="${l.kind==='swale'?.5:1}" stroke-linecap="round" stroke-linejoin="round"${l.kind==='irr'&&l.sub==='drip'?` stroke-dasharray="${1.5/k} ${5/k}"`:l.kind==='irr'&&l.sub==='sec'?` stroke-dasharray="${12/k} ${7/k}"`:''}/>`});
+(D.feats||[]).forEach(f=>{if(f.kind==='cres'){const a0=(f.ang-f.span/2)*Math.PI/180,a1=(f.ang+f.span/2)*Math.PI/180;s+=`<path d="M${f.x+f.r*Math.cos(a0)} ${f.y+f.r*Math.sin(a0)}A${f.r} ${f.r} 0 ${f.span>180?1:0} 1 ${f.x+f.r*Math.cos(a1)} ${f.y+f.r*Math.sin(a1)}" fill="none" stroke="${f.c}" stroke-width="${Math.max(f.w,3/k)}" stroke-linecap="round"/>`}else s+=`<circle cx="${f.x}" cy="${f.y}" r="${Math.max(5/k,14)}" fill="#0288d1"/>`});
+const r=Math.max(4.5/k,16);
+D.plants.forEach(p=>{const dim=UI.msp&&p.t!==UI.msp;s+=`<circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${T(p.t).c}" stroke="${UI.msel===p.id?'#ff1f8f':'#fff'}" stroke-width="${(UI.msel===p.id?3:1)/k}" opacity="${dim?.15:1}"/><circle data-a="mp" data-id="${p.id}" cx="${p.x}" cy="${p.y}" r="${Math.max(r,13/k)}" fill="transparent"/>`});
+D.zones.forEach(z=>{const q=z.pts,c=[q.reduce((a,p)=>a+p[0],0)/q.length,q.reduce((a,p)=>a+p[1],0)/q.length];s+=`<text x="${c[0]}" y="${c[1]}" text-anchor="middle" font-size="${12/k}" font-weight="700" fill="${z.c}" stroke="#fff" stroke-width="${3/k}" paint-order="stroke" pointer-events="none">${esc(z.n)}</text>`});
+s+='</svg>';
+let h=`<div class="g2"><select data-c="msp"><option value="">Todas as espécies</option>${D.lib.filter(t=>sc[t.id]).sort((a,b)=>a.n.localeCompare(b.n,'pt')).map(t=>`<option value="${t.id}"${UI.msp===t.id?' selected':''}>${esc(t.e+' '+t.n)}</option>`).join('')}</select><div class="g2" style="margin:0"><button data-a="mz-">−</button><button data-a="mz+">＋</button></div></div><div class="map" id="mw">${s}</div>`;
+const p=D.plants.find(x=>x.id===UI.msel);
+if(p){const z=zoneOf(p);h+=`<div class="card"><b>${T(p.t).e} ${esc(pn(p))}</b> <small class="mu">#${pnum(p)}${z?' · '+esc(z.n):''} · ${pos(p)}</small>${noteBox(p)}<button data-a="mtask" data-id="${p.id}" style="width:100%">✓ Criar tarefa para esta planta</button></div>`}
+else h+='<p class="mu">Toca numa planta para ver a nota. Usa ＋ / − para aproximar e arrasta para te deslocares.</p>';
+return h}
+const views={al:vAl,ta:()=>vTa(),li:vLi,ma:vMa};
+function errCard(){if(!err)return'';
+if(/LOGIN/.test(err))return`<div class="card"><b>🌱 Horta</b><br><small class="mu">Entra com a tua conta Google para ler a horta e guardar as tarefas.</small><button class="pri" data-a="login" style="width:100%;margin-top:10px">Entrar com a Google</button></div>`;
+if(/SETUP/.test(err))return`<div class="card wa"><b>Falta ligar a app à Google</b><br><small>O ID de cliente ainda não está configurado (config.js).</small></div>`;
+if(/OFFLINE/.test(err))return`<div class="card wa"><b>Sem ligação</b><br><small>Ainda não há dados guardados neste aparelho. Liga-te à internet e abre a app outra vez.</small></div>`;
+return`<div class="card rd"><b>Não consegui abrir o plano</b><br>${esc(err)}</div>`}
+function draw(){const keep=view==='ma'&&$('mw')?[$('mw').scrollLeft,$('mw').scrollTop]:null;
+$('v').innerHTML=errCard()+((D||view==='al')?views[view]():(err?'':'<p class="mu">A carregar o plano do Google Drive…</p>'));
+document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));if(keep&&$('mw')){$('mw').scrollLeft=keep[0];$('mw').scrollTop=keep[1]}}
+/* ---- ações ---- */
+function act(a,d){const L=()=>M.listas.find(x=>x.id===UI.lid);
+if(a==='v'){view=d.v;UI.delAsk=null;draw();scrollTo(0,0)}
+else if(a==='rf'){load().then(meteo)}
+else if(a==='nl'){UI.nl=true;draw()}else if(a==='nlx'){UI.nl=false;draw()}
+else if(a==='nlmk')mkList($('nln').value.trim(),$('nlz').value,$('nls').value,$('nlq').checked)
+else if(a==='ol'){UI.lid=d.id;UI.share='';UI.editN=null;draw();scrollTo(0,0)}
+else if(a==='back'){UI.lid=null;UI.share='';UI.editN=null;draw()}
+else if(a==='clr'){L().itens.forEach(i=>i.d=false);save();draw()}
+else if(a==='shr'){const t=lTxt(L());if(navigator.share){navigator.share({text:t}).catch(()=>{UI.share=t;draw()})}else{UI.share=t;draw()}}
+else if(a==='dell'||a==='delt'){UI.delAsk=d.id;draw()}
+else if(a==='dell!'){M.listas=M.listas.filter(x=>x.id!==d.id);UI.lid=null;UI.delAsk=null;save();draw()}
+else if(a==='delt!'){const t=M.tarefas.find(x=>x.id===d.id);if(t&&t.ev)run('desagendar',t.ev).catch(()=>{});M.tarefas=M.tarefas.filter(x=>x.id!==d.id);UI.delAsk=null;save();draw()}
+else if(a==='br'){UI.br=d.v;draw()}
+else if(a==='mkz')mkList('',d.id,'',false);else if(a==='mks')mkList('','',d.id,false)
+else if(a==='nedit'){UI.editN=d.id;draw()}else if(a==='ncancel'){UI.editN=null;draw()}
+else if(a==='nsave'){M.notas[d.id]=$('ne').value.trim();UI.editN=null;save();draw()}
+else if(a==='mp'){UI.msel=d.id;UI.editN=null;draw()}
+else if(a==='mz+'||a==='mz-'){UI.mz=Math.max(1,Math.min(12,UI.mz*(a==='mz+'?1.5:1/1.5)));draw()}
+else if(a==='mtask'){const p=D.plants.find(x=>x.id===d.id);UI.pre=pn(p)+' #'+pnum(p)+': ';view='ta';draw();scrollTo(0,0)}
+else if(a==='login'){getToken(true).then(()=>load().then(meteo)).catch(e=>{err=String(e);draw()})}}
+function chg(c,el){const [k,id]=c.split(/:(.+)/);
+if(k==='cfg'){const v=parseFloat(el.value);if(!isNaN(v)){M.cfg[id]=v;save();draw()}}
+else if(k==='done'){const t=M.tarefas.find(x=>x.id===id);t.done=el.checked;if(t.done&&t.ev){run('desagendar',t.ev).catch(()=>{});t.ev=''}save();draw()}
+else if(k==='li'){const it=M.listas.find(x=>x.id===UI.lid).itens.find(i=>i.p===id);it.d=el.checked;save();draw()}
+else if(k==='msp'){UI.msp=el.value;draw()}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)act(b.dataset.a,b.dataset)});
+document.addEventListener('change',e=>{const c=e.target.dataset&&e.target.dataset.c;if(c)chg(c,e.target)});
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='tf')addTask()});
+document.addEventListener('input',e=>{if(e.target.id==='q'){UI.q=e.target.value;$('bl').innerHTML=brw()}});
+draw();load().then(meteo);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
