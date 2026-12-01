@@ -37,7 +37,7 @@ h3{margin:18px 0 6px;font-size:15px;color:var(--mu);text-transform:uppercase;let
 .mu,small.mu{color:var(--mu)}small{font-size:13px}.nt{padding:2px 0 6px 34px;cursor:pointer;font-size:14px}
 .fl{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0}.fl input{width:90px}
 .map{overflow:auto;height:58vh;background:#fff;border:1px solid var(--bd);border-radius:12px}.map svg{display:block;margin:auto}
-body.mv{padding-bottom:0;overflow:hidden;height:100dvh}
+body.mv{padding-bottom:0;overflow:hidden;height:100dvh}#pl{position:fixed;left:0;right:0;width:100%;border:0;background:var(--bg);z-index:2}#pl[hidden]{display:none}body.mv main{display:none}
 body.mv main{max-width:none;height:calc(100dvh - var(--hh) - var(--nh));padding:6px 8px;display:flex;flex-direction:column;position:relative}
 body.mv .map{flex:1;min-height:0;height:auto;border-radius:10px}body.mv .g2{margin:0 0 6px}body.mv .mhint{margin:4px 2px 0;font-size:12px}
 body.mv .msel{position:absolute;left:12px;right:12px;bottom:12px;max-height:45%;overflow:auto;z-index:3;box-shadow:0 4px 16px rgba(0,0,0,.35);margin:0}
@@ -120,34 +120,20 @@ let h=`<div class="bar"><button data-a="back">‹ Voltar</button><b style="flex:
 if(UI.share)h+=`<textarea readonly rows="8" id="sh">${esc(UI.share)}</textarea><p class="mu">Copia este texto (ex.: para o WhatsApp).</p>`;
 h+=l.itens.map(it=>{const p=D.plants.find(x=>x.id===it.p);if(!p)return'';const z=zoneOf(p);return`<div class="row col"><label class="chk"><input type="checkbox" data-c="li:${it.p}" ${it.d?'checked':''}><span class="${it.d?'dn':''}">${T(p.t).e} <b>${esc(pn(p))}</b> <small class="mu">#${pnum(p)}${z?' · '+esc(z.n):''} · ${pos(p)}</small></span></label>${noteBox(p)}</div>`}).join('');
 return h+`<button class="dng" data-a="${q?'dell!':'dell'}" data-id="${l.id}">${q?'Confirmar: apagar lista':'Apagar lista'}</button>`}
-/* ---- mapa (só leitura) ---- */
-function vMa(){if(!D)return'<p class="mu">Sem plano carregado.</p>';const w=D.plot.w,ph=D.plot.h,aw=innerWidth-16,ah=Math.max(240,innerHeight-236),px=Math.round(Math.min(aw,ah*w/ph)*UI.mz),k=px/w,sc=spCount();
-let s=`<svg id="mp" viewBox="0 0 ${w} ${ph}" width="${px}" height="${Math.round(ph*k)}" xmlns="http://www.w3.org/2000/svg">`;
-if(D.bg&&!D.bgHide){const er=(D.bg.er||[]).map(e=>`<path d="${e.p.map((q,i)=>(i?'L':'M')+q[0]+' '+q[1]).join('')}${e.p.length<2?'L'+e.p[0][0]+' '+e.p[0][1]:''}" fill="none" stroke="#000" stroke-width="${e.r*2}" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
-s+=`<mask id="bm" maskUnits="userSpaceOnUse" x="-1e5" y="-1e5" width="3e5" height="3e5"><rect x="-1e5" y="-1e5" width="3e5" height="3e5" fill="#fff"/>${er}</mask><image href="${D.bg.src}" x="0" y="0" width="${D.bg.w}" height="${D.bg.h}" preserveAspectRatio="none" mask="url(#bm)" opacity="${D.bg.o||1}"/>`}
-(D.beds||[]).forEach(b=>s+=`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="${b.c||'#8b5e3c'}" fill-opacity=".35" stroke="${b.c||'#8b5e3c'}" stroke-width="${2/k}"/>`);
-D.zones.forEach(z=>s+=`<path d="${z.pts.map((q,i)=>(i?'L':'M')+q[0]+' '+q[1]).join('')}Z" fill="${z.c}" fill-opacity=".14" stroke="${z.c}" stroke-width="${2/k}" stroke-dasharray="${8/k} ${5/k}"/>`);
-(D.lines||[]).filter(l=>l.kind).forEach(l=>{const d=l.pts.map((q,i)=>(i?'L':'M')+q.x+' '+q.y).join('');s+=`<path d="${d}" fill="none" stroke="${l.c}" stroke-width="${Math.max(l.w,2/k)}" stroke-opacity="${l.kind==='swale'?.5:1}" stroke-linecap="round" stroke-linejoin="round"${l.kind==='irr'&&l.sub==='drip'?` stroke-dasharray="${1.5/k} ${5/k}"`:l.kind==='irr'&&l.sub==='sec'?` stroke-dasharray="${12/k} ${7/k}"`:''}/>`});
-(D.feats||[]).forEach(f=>{if(f.kind==='cres'){const a0=(f.ang-f.span/2)*Math.PI/180,a1=(f.ang+f.span/2)*Math.PI/180;s+=`<path d="M${f.x+f.r*Math.cos(a0)} ${f.y+f.r*Math.sin(a0)}A${f.r} ${f.r} 0 ${f.span>180?1:0} 1 ${f.x+f.r*Math.cos(a1)} ${f.y+f.r*Math.sin(a1)}" fill="none" stroke="${f.c}" stroke-width="${Math.max(f.w,3/k)}" stroke-linecap="round"/>`}else s+=`<circle cx="${f.x}" cy="${f.y}" r="${Math.max(5/k,14)}" fill="#0288d1"/>`});
-const r=Math.max(4.5/k,16);
-D.plants.forEach(p=>{const dim=UI.msp&&p.t!==UI.msp;s+=`<circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${T(p.t).c}" stroke="${UI.msel===p.id?'#ff1f8f':'#fff'}" stroke-width="${(UI.msel===p.id?3:1)/k}" opacity="${dim?.15:1}"/><circle data-a="mp" data-id="${p.id}" cx="${p.x}" cy="${p.y}" r="${Math.max(r,13/k)}" fill="transparent"/>`});
-D.zones.forEach(z=>{const q=z.pts,c=[q.reduce((a,p)=>a+p[0],0)/q.length,q.reduce((a,p)=>a+p[1],0)/q.length];s+=`<text x="${c[0]}" y="${c[1]}" text-anchor="middle" font-size="${12/k}" font-weight="700" fill="${z.c}" stroke="#fff" stroke-width="${3/k}" paint-order="stroke" pointer-events="none">${esc(z.n)}</text>`});
-s+='</svg>';
-let h=`<div class="g2"><select data-c="msp"><option value="">Todas as espécies</option>${D.lib.filter(t=>sc[t.id]).sort((a,b)=>a.n.localeCompare(b.n,'pt')).map(t=>`<option value="${t.id}"${UI.msp===t.id?' selected':''}>${esc(t.e+' '+t.n)}</option>`).join('')}</select><div class="g2" style="margin:0"><button data-a="mz-">−</button><button data-a="mz+">＋</button></div></div><div class="map" id="mw">${s}</div>`;
-const p=D.plants.find(x=>x.id===UI.msel);
-if(p){const z=zoneOf(p);h+=`<div class="card msel"><b>${T(p.t).e} ${esc(pn(p))}</b> <small class="mu">#${pnum(p)}${z?' · '+esc(z.n):''} · ${pos(p)}</small>${noteBox(p)}<button data-a="mtask" data-id="${p.id}" style="width:100%">✓ Criar tarefa para esta planta</button></div>`}
-else h+='<p class="mu mhint">Toca numa planta para ver a nota. Usa ＋ / − para aproximar e arrasta para te deslocares.</p>';
-return h}
+/* ---- mapa: o planeador completo, numa moldura que se mantém viva ---- */
+function vMa(){return''}
+function fitPl(){const f=$('pl');if(!f)return;const t=document.querySelector('header').offsetHeight,n=document.querySelector('nav').offsetHeight;f.style.top=t+'px';f.style.height=(innerHeight-t-n)+'px'}
+function showPl(on){let f=$('pl');if(on&&!f){f=document.createElement('iframe');f.id='pl';f.title='Planeador da horta';f.src='planeador.html';document.body.appendChild(f)}if(f){f.hidden=!on;fitPl()}}
+addEventListener('resize',fitPl);
 const views={al:vAl,ta:()=>vTa(),li:vLi,ma:vMa};
 function errCard(){if(!err)return'';
 if(/LOGIN/.test(err))return`<div class="card"><b>🌱 Horta</b><br><small class="mu">Entra com a tua conta Google para ler a horta e guardar as tarefas.</small><button class="pri" data-a="login" style="width:100%;margin-top:10px">Entrar com a Google</button></div>`;
 if(/SETUP/.test(err))return`<div class="card wa"><b>Falta ligar a app à Google</b><br><small>O ID de cliente ainda não está configurado (config.js).</small></div>`;
 if(/OFFLINE/.test(err))return`<div class="card wa"><b>Sem ligação</b><br><small>Ainda não há dados guardados neste aparelho. Liga-te à internet e abre a app outra vez.</small></div>`;
 return`<div class="card rd"><b>Não consegui abrir o plano</b><br>${esc(err)}</div>`}
-function draw(){document.body.classList.toggle('mv',view==='ma');const keep=view==='ma'&&$('mw')?[$('mw').scrollLeft,$('mw').scrollTop]:null;
+function draw(){document.body.classList.toggle('mv',view==='ma');showPl(view==='ma');if(view==='ma'){$('v').innerHTML=errCard();document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));return}const keep=view==='ma'&&$('mw')?[$('mw').scrollLeft,$('mw').scrollTop]:null;
 $('v').innerHTML=errCard()+((D||view==='al')?views[view]():(err?'':'<p class="mu">A carregar o plano do Google Drive…</p>'));
 document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));if(keep&&$('mw')){$('mw').scrollLeft=keep[0];$('mw').scrollTop=keep[1]}}
-addEventListener('resize',()=>{if(view==='ma')draw()});
 /* ---- ações ---- */
 function act(a,d){const L=()=>M.listas.find(x=>x.id===UI.lid);
 if(a==='v'){view=d.v;UI.delAsk=null;draw();scrollTo(0,0)}

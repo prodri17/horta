@@ -152,6 +152,37 @@ async function meteoMovel(M) {
   }
 }
 
+
+/* ---------- Plano editável (planeador) ---------- */
+async function lerPlano() {
+  try {
+    const f = await acharFicheiro(CFG.planoApp);
+    if (f) {
+      LS.set('horta-pid', f.id);
+      return { texto: await (await gfetch(DRIVE + '/' + f.id + '?alt=media')).text(), app: true };
+    }
+    const p = await planoMovel();
+    return { texto: p.texto, app: false };
+  } catch (e) { if (e.message === 'OFFLINE') throw e; throw e; }
+}
+async function guardarPlano(txt) {
+  JSON.parse(txt);
+  let id = LS.get('horta-pid');
+  try {
+    if (!id) { const f = await acharFicheiro(CFG.planoApp); id = f && f.id; }
+    if (id) {
+      await gfetch('https://www.googleapis.com/upload/drive/v3/files/' + id + '?uploadType=media', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: txt });
+    } else {
+      const b = '-----horta' + Date.now(), meta = JSON.stringify({ name: CFG.planoApp, mimeType: 'application/json' });
+      const body = '--' + b + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + meta + '\r\n--' + b + '\r\nContent-Type: application/json\r\n\r\n' + txt + '\r\n--' + b + '--';
+      const r = await gfetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + b }, body });
+      id = (await r.json()).id;
+    }
+    LS.set('horta-pid', id);
+  } catch (e) { throw e; }
+}
+window.HA = { lerPlano, guardarPlano };
+
 /* ---------- ponte usada pela interface ---------- */
 const API = { planoMovel, lerTelemovel, guardarTelemovel, meteoMovel, agendar, desagendar };
 const run = (fn, ...a) => API[fn](...a);

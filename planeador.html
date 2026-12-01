@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planeador de Horta</title>
+<style>
+:root{--bg:#e9eee9;--pn:#fbfcfb;--tx:#1f2a24;--mu:#66736b;--ac:#2f6b4f;--bd:#cfd8d1;--bed:#8b5e3c;--gr:#dde5df;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#161c18;--pn:#202823;--tx:#e6ede8;--mu:#93a39a;--ac:#6fcf97;--bd:#33403a;--bed:#b98458;--gr:#2a342e;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:flex;flex-direction:column;font:14px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--tx)}
+header,#in{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;background:var(--pn)}
+header{border-bottom:1px solid var(--bd)}
+#in{border-top:1px solid var(--bd);min-height:46px}
+button,input,select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--bd);border-radius:6px;padding:5px 9px}
+button{cursor:pointer}
+button.on{background:var(--ac);color:var(--pn);border-color:var(--ac)}
+button:focus-visible,input:focus-visible,.it:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+input[type=number]{width:72px}
+input[type=range],input[type=checkbox]{padding:0}
+label{display:flex;align-items:center;gap:5px}
+.sep{flex:0 0 1px;align-self:stretch;background:var(--bd)}
+main{flex:1;display:flex;min-height:0}
+aside{width:270px;display:flex;flex-direction:column;gap:8px;padding:10px;background:var(--pn);border-right:1px solid var(--bd);overflow:auto}
+#lb{flex:1;min-height:150px;overflow:auto}
+.it{display:flex;justify-content:space-between;align-items:center;padding:3px 6px;border-radius:6px;cursor:pointer}
+.it:hover{background:var(--bg)}
+.it.on{outline:2px solid var(--ac)}
+.it button{padding:0 5px;border:0;background:none}
+small,.mu{color:var(--mu)}
+#wrap{flex:1;overflow:auto;padding:16px;background:#fff;user-select:none;-webkit-user-select:none}
+svg{background:#fff;--tx:#1f2a24;--gr:#dde5df;--bd:#cfd8d1;--bed:#8b5e3c;--ac:#2f6b4f;touch-action:none;display:block;box-shadow:0 0 0 1px var(--bd)}
+details form{display:grid;gap:6px;margin-top:6px}
+#su{max-height:26%;overflow:auto;font-size:13px}
+@media (max-width:760px){main{flex-direction:column}aside{width:auto;max-height:42vh;border:0}}
+@media print{header,aside,#in{display:none}#wrap{padding:0;overflow:visible}}
+#ls{display:none;position:fixed;inset:0;z-index:9;overflow:auto;padding:20px;background:var(--pn)}
+body.pl #ls{display:block}
+#ls table{border-collapse:collapse;width:100%}
+#ls td,#ls th{border-bottom:1px solid var(--bd);padding:4px 8px;text-align:left;vertical-align:top}
+@media print{body.pl header,body.pl main,body.pl #in,#ls .np{display:none}#ls{position:static;padding:0}}
+#ep{display:flex;flex-wrap:wrap;gap:2px;max-height:110px;overflow:auto;border:1px solid var(--bd);border-radius:6px;padding:4px}
+#ep button{border:0;background:none;padding:2px 4px;font-size:19px;line-height:1}
+#ep button:hover{background:var(--bg)}
+@media print{#wrap svg{width:100%!important;height:auto!important;box-shadow:none}}
+.it.mp{background:var(--bg);box-shadow:inset 4px 0 0 var(--ac)}
+#zl{font-size:13px}#zl .zi{display:flex;justify-content:space-between;gap:6px;padding:2px 6px;border-radius:6px;cursor:pointer}#zl .zi:hover{background:var(--bg)}#zl .zi.on{outline:2px solid var(--ac)}
+#wb{align-items:center;gap:10px;flex-wrap:wrap;padding:6px 12px;font-size:13px;background:#ffe08a;color:#3d2e00;border-bottom:1px solid #d9b94a}
+#wb.red{background:#ffb8b8;color:#4a0000;border-bottom-color:#d98a8a}
+#wb button{background:rgba(255,255,255,.55);color:inherit;border-color:rgba(0,0,0,.25)}
+#wp{display:none;position:fixed;inset:0;z-index:9;overflow:auto;padding:20px;background:var(--pn)}
+body.wx #wp{display:block}
+#wp table{border-collapse:collapse;width:100%;max-width:900px}
+#wp td,#wp th{border-bottom:1px solid var(--bd);padding:5px 8px;text-align:left}
+#wp .cf{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:10px 0}
+#fl{font-size:13px}
+@media (max-width:760px){header{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch}header>*{flex:none}#in{flex-wrap:nowrap;overflow-x:auto}}
+#tg{display:none}
+@media (max-width:760px){#tg{display:inline-block}body.nop aside{display:none}#in{max-height:64px;overflow:auto;font-size:12px;padding:4px 10px;min-height:0}}
+</style>
+</head>
+<body>
+<header>
+<button id="tg" title="Mostrar ou esconder a lista de plantas">☰ Plantas</button>
+<button data-t="sel">↖ Selecionar</button>
+<button data-t="bed">▭ Canteiro</button>
+<button data-t="line" title="Linha divisória (também serve para fechar falhas nas paredes e delimitar zonas)">╱ Divisória</button>
+<button data-t="irr" title="Linhas de irrigação (principal, secundária, gotejamento)">💧 Irrigação</button>
+<button data-t="swale" title="Swales / valas em curva de nível">〰 Swale</button>
+<button data-t="cres" title="Meias-luas (crescents) à volta de árvores">🌙 Meia-lua</button>
+<button data-t="wpt" title="Aspersores, torneiras e reservatórios">🚰 Ponto de água</button>
+<button data-t="er" title="Apaga partes das linhas">🧽 Borracha</button>
+<button data-t="zone" title="Cria zonas com nome, delimitadas pelas linhas do terreno">▦ Zona</button>
+<button data-t="plant">🌱 Plantar</button>
+<button data-t="del">✕ Apagar</button>
+<button onclick="undo()" title="Desfazer (Ctrl+Z)">↶ Desfazer</button>
+<span class="sep"></span>
+<label>Terreno <input id="pw" type="number" min="1" step="0.5"> × <input id="ph" type="number" min="1" step="0.5"> m</label>
+<label>Zoom <input id="zm" type="range" min="0.03" max="1.5" step="0.01" value="0.6"></label>
+<label><input id="sn" type="checkbox" checked> Ajustar a 10 cm</label>
+<label><input id="nm" type="checkbox"> Números</label>
+<label>Tamanho <input id="is" type="range" min="20" max="600" step="10" value="150" style="width:90px"> <span id="iv">1,5 m</span></label>
+<label><input id="rl" type="checkbox"> Tamanho real</label>
+<span class="sep"></span>
+<button id="sv" title="Guardar no ficheiro atual (Ctrl+S)">Guardar</button>
+<button id="ex" title="Escolher o ficheiro, por exemplo para substituir o anterior (Ctrl+Shift+S)">Guardar como…</button>
+<button id="im">Importar</button>
+<button onclick="print()">Imprimir mapa</button>
+<button onclick="showList('')">Lista de plantas</button>
+<button id="wxb" onclick="wxOpen()" title="Previsão e avisos do IPMA para Évora">☁ Meteorologia</button>
+<button id="rs">Limpar plano</button>
+<span class="sep"></span>
+<button id="bg">Fundo…</button><button id="nb" title="Esconde ou mostra o fundo (não o apaga)">Esconder fundo</button>
+<label>Opacidade <input id="bo" type="range" min="0.1" max="1" step="0.1" value="1" style="width:70px"></label>
+<input id="bgf" type="file" accept="image/*" hidden>
+<input id="fi" type="file" accept=".json" hidden>
+<span id="st" class="mu"></span>
+</header>
+<div id="wb" style="display:none"></div>
+<main>
+<aside>
+<input id="q" type="search" placeholder="Pesquisar planta">
+<div id="lb"></div>
+<details id="dt"><summary>Editar espécie (aplica-se a todas as iguais)</summary>
+<form id="fm">
+<input id="fn" placeholder="Nome (ex.: Tomate cereja)" required>
+<label>Distância real <input id="fs" type="number" min="1" value="30"> cm</label>
+<label>Tamanho no mapa <input id="fz" type="number" min="5" placeholder="auto" style="width:80px"> cm</label>
+<label>Emoji <input id="fe" maxlength="8" value="🌱" style="width:70px"> Cor <input id="fc" type="color" value="#4caf50"></label>
+<div id="ep" title="Clica para escolher o emoji"></div>
+<input id="fo" placeholder="Nota da espécie (ex.: adubo, rega)">
+<button>Guardar</button> <button type="button" onclick="eid=null;$('fm').reset()">Nova espécie</button>
+</form></details>
+<div id="fl"></div>
+<div id="zl"></div>
+<div id="su"></div>
+</aside>
+<div id="wrap"><svg id="cv" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="g" width="100" height="100" patternUnits="userSpaceOnUse"><path d="M100 0H0V100" fill="none" stroke="var(--gr)" stroke-width="1.5"/></pattern><mask id="bgm" maskUnits="userSpaceOnUse" x="-100000" y="-100000" width="300000" height="300000"><rect x="-100000" y="-100000" width="300000" height="300000" fill="#fff"/><g id="bgme"></g></mask></defs><rect id="gr" fill="url(#g)"/><image id="bgi" x="0" y="0" preserveAspectRatio="none" pointer-events="none" mask="url(#bgm)"/><g id="lay"></g><circle id="ec" pointer-events="none" fill="rgba(229,57,53,.12)" stroke="#e53935" style="display:none"/></svg></div>
+</main>
+<div id="in"></div>
+<div id="ls"></div>
+<div id="wp"></div>
+<script>
+const $=id=>document.getElementById(id),V=$('cv'),LB=$('lb'),IN=$('in'),SU=$('su'),QS=$('q');
+const KEY='planeador-horta-v1',uid=()=>Math.random().toString(36).slice(2,9);
+const DEF=`Tomate,50,🍅,#e5533d;Pimento,45,🫑,#4caf50;Beringela,55,🍆,#7b4b94;Pepino,50,🥒,#5d9c3a;Curgete,80,🥒,#3f7d33;Abóbora,120,🎃,#f08a24;Alface,25,🥬,#7bc96f;Couve,50,🥬,#2e7d32;Brócolos,45,🥦,#43a047;Couve-flor,50,🥦,#cfd8a0;Espinafre,15,🥬,#2e7d32;Rúcula,10,🌿,#66bb6a;Cenoura,8,🥕,#f28c28;Beterraba,10,🌱,#a31d4b;Rabanete,5,🌱,#d94f70;Nabo,12,🌱,#9c7bc9;Cebola,10,🧅,#d9a066;Alho,10,🧄,#cdbf9c;Alho-francês,15,🌱,#8bc34a;Batata,35,🥔,#c9a46a;Batata-doce,40,🍠,#c76b3b;Feijão-verde,10,🌱,#66bb6a;Ervilha,5,🌱,#8bc34a;Fava,15,🌱,#7cb342;Milho,30,🌽,#f2c94c;Morango,30,🍓,#e53935;Salsa,15,🌿,#2e7d32;Coentros,10,🌿,#4caf50;Manjericão,25,🌿,#388e3c;Hortelã,40,🌿,#26a69a;Alecrim,60,🌿,#607d8b;Tomilho,25,🌿,#7e9a5b;Lavanda,50,💜,#9575cd;Girassol,40,🌻,#f9a825;Calêndula,25,🌼,#fb8c00;Videira,200,🍇,#7b1fa2;Oliveira,600,🫒,#7a8450;Laranjeira,400,🍊,#fb8c00;Limoeiro,400,🍋,#fdd835;Macieira,400,🍎,#e53935;Figueira,500,🌳,#8d6e63`;
+let S=load(),tool='sel',cur=null,sel=null,drag=null,eid=null,z=.6,ln=null,mp=null,H=[],lsig='';const LDS={line:{k:'s',c:'#1565c0',w:30},swale:{kind:'swale',k:'c',c:'#8d6e63',w:60,depth:30},irr:{kind:'irr',sub:'main',k:'s',c:'#0d47a1',w:8,dia:32}},LT=['line','swale','irr'];let LD=LDS.line,WPD={sub:'asp'};
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.lib&&s.beds&&s.plants){s.lines=s.lines||[];s.zones=s.zones||[];s.feats=s.feats||[];return s}}catch(e){}
+return{plot:{w:1000,h:800},beds:[],plants:[],lines:[],zones:[],feats:[],lib:DEF.split(';').map(r=>{const d=r.split(',');return{id:uid(),n:d[0],sp:+d[1],e:d[2],c:d[3]}})}}
+function hp(){H.push(JSON.stringify({beds:S.beds,plants:S.plants,lines:S.lines,lib:S.lib,zones:S.zones,feats:S.feats,er:S.bg?S.bg.er:null}));if(H.length>100)H.shift()}
+function undo(){if(ln){ln.pts.pop();if(!ln.pts.length){ln=null;mp=null}R();stt('Último ponto da linha removido');return}
+const s=H.pop();if(!s){stt('Nada para desfazer');return}const d=JSON.parse(s);S.beds=d.beds;S.plants=d.plants;S.lines=d.lines;S.lib=d.lib;S.zones=d.zones||[];S.feats=d.feats||[];if(S.bg)S.bg.er=d.er||[];sel=null;if(cur&&!S.lib.some(t=>t.id===cur))cur=null;save();L();R();stt('Desfeito ('+H.length+' passos restantes)')}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){const b=S.bg;S.bg=null;try{localStorage.setItem(KEY,JSON.stringify(S));stt('Aviso: o fundo é grande demais para a gravação automática do browser; usa «Guardar».')}catch(x){stt('Aviso: não foi possível gravar automaticamente no browser; usa «Guardar».')}S.bg=b}}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const nz=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const T=id=>S.lib.find(x=>x.id===id)||{n:'?',sp:30,e:'?',c:'#999'};
+const item=s=>s.k==='b'?S.beds.find(x=>x.id===s.id):s.k==='l'?S.lines.find(x=>x.id===s.id):s.k==='z'?S.zones.find(x=>x.id===s.id):s.k==='f'?S.feats.find(x=>x.id===s.id):S.plants.find(x=>x.id===s.id);
+const sn=v=>$('sn').checked?Math.round(v/10)*10:Math.round(v);
+function pt(e){const r=V.getBoundingClientRect();return{x:(e.clientX-r.left)*S.plot.w/r.width,y:(e.clientY-r.top)*S.plot.h/r.height}}
+function setTool(t){tool=t;document.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));V.style.cursor=t==='sel'?'grab':'crosshair';if(ln)finish();if(LT.includes(t))LD=LDS[t];mp=null;if(t==='er'||t==='zone'||t==='cres'||t==='wpt'){sel=null;bgPrep()}if(t!=='zone')zd=null;ecu(null);I()}
+let bgk='',rq=0,wz=1,wmx=0,wmy=0,wq=0;const GR=$('gr'),BI=$('bgi'),LY=$('lay'),ME=$('bgme');
+function RA(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;R(1)})}
+function R(lt){const{w,h}=S.plot,NM=$('nm').checked;V.setAttribute('viewBox',`0 0 ${w} ${h}`);V.style.width=w*z+'px';V.style.height=h*z+'px';
+GR.setAttribute('width',w);GR.setAttribute('height',h);
+const sb=S.bg&&!S.bgHide?S.bg:null;
+if(sb){if(bgk!==sb.src){BI.setAttribute('href',sb.src);bgk=sb.src}BI.setAttribute('width',sb.w);BI.setAttribute('height',sb.h);BI.setAttribute('opacity',sb.o||1);BI.style.display='';ME.innerHTML=(sb.er||[]).map(s=>`<path d="${s.p.map((q,i)=>(i?'L':'M')+q[0]+' '+q[1]).join('')}${s.p.length<2?'L'+s.p[0][0]+' '+s.p[0][1]:''}" fill="none" stroke="#000" stroke-width="${s.r*2}" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}else BI.style.display='none';
+let o='';
+const zc={};S.plants.forEach(p=>{const zo=zoneOf(p);if(zo)zc[zo.id]=(zc[zo.id]||0)+1});ZC=zc;
+let zlab='';S.zones.forEach(zo=>{const s=sel&&sel.id===zo.id,d=zo.pts.map((q,i)=>(i?'L':'M')+q[0]+' '+q[1]).join('')+'Z',c=cent(zo.pts);
+o+=`<g data-k="z" data-id="${zo.id}"><path d="${d}" fill="${zo.c}" fill-opacity="${s?.28:.16}" pointer-events="none"/><path d="${d}" fill="none" stroke="transparent" stroke-width="${12/z}" pointer-events="stroke"/><path d="${d}" fill="none" stroke="${zo.c}" stroke-width="${(s?3.5:2)/z}" stroke-dasharray="${8/z} ${5/z}" pointer-events="none"/>${s?zo.pts.map((q,i)=>`<circle data-h="v" data-i="${i}" cx="${q[0]}" cy="${q[1]}" r="${7/z}" fill="${zo.c}" stroke="#fff" stroke-width="${1.5/z}"/>`).join(''):''}</g>`;
+zlab+=`<g data-k="z" data-id="${zo.id}"><text x="${c[0]}" y="${c[1]}" text-anchor="middle" font-size="${14/z}" font-weight="700" fill="${zo.c}" stroke="#fff" stroke-width="${3/z}" paint-order="stroke" style="cursor:pointer">${esc(zo.n)} · ${zc[zo.id]||0}</text></g>`});
+if(zd){const pp=mp?[...zd.pts,[mp.x,mp.y]]:zd.pts;o+=`<path d="${pp.map((q,i)=>(i?'L':'M')+q[0]+' '+q[1]).join('')}" fill="rgba(57,73,171,.15)" stroke="#3949ab" stroke-width="${2/z}" stroke-dasharray="${6/z} ${4/z}" pointer-events="none"/>`+zd.pts.map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="${4/z}" fill="#3949ab" pointer-events="none"/>`).join('')}
+S.beds.forEach(b=>{const s=sel&&sel.id===b.id;o+=`<g data-k="b" data-id="${b.id}"><rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="${b.c||'var(--bed)'}" fill-opacity=".38" stroke="${s?'var(--ac)':(b.c||'var(--bed)')}" stroke-width="${s?5:3}"/><text x="${b.x+8}" y="${b.y+24}" font-size="20" fill="var(--tx)" pointer-events="none">${esc(b.n)}</text>${s?`<rect data-h="1" x="${b.x+b.w-9}" y="${b.y+b.h-9}" width="18" height="18" fill="var(--ac)" style="cursor:nwse-resize"/>`:''}</g>`});
+const dl=ln?{...ln,pts:mp?[...ln.pts,mp]:ln.pts}:null;
+S.lines.concat(dl?[dl]:[]).forEach(l=>{const s=sel&&sel.id===l.id&&l!==dl,d=PD(l);
+o+=`<g data-k="l" data-id="${l.id}">`+(l===dl?'':`<path d="${d}" fill="none" stroke="transparent" stroke-width="${Math.max(l.w,12/z)}" pointer-events="stroke"/>`)+LS(l,d,l===dl)+(s?l.pts.map((q,i)=>`<circle data-h="v" data-i="${i}" cx="${q.x}" cy="${q.y}" r="${7/z}" fill="var(--ac)" stroke="#fff" stroke-width="${1.5/z}"/>`).join(''):'')+'</g>'});
+S.feats.forEach(f=>{o+=FS(f)});
+S.plants.forEach((p,i)=>{const t=T(p.t),s=sel&&sel.id===p.id,ov=p.sz||t.sz,D=ov?ov/2:(S.real?t.sp/2:(S.ic||150)),r=(S.real&&!ov)?Math.max(8,Math.min(t.sp/2,20)):D*.6,hi=cur&&p.t===cur;o+=`<g data-k="p" data-id="${p.id}"${cur&&!hi?' opacity=".3"':''}>${hi?`<circle cx="${p.x}" cy="${p.y}" r="${Math.max(D,14/z)+4/z}" fill="#ffe14d" fill-opacity=".45" stroke="#ff1f8f" stroke-width="${3/z}" pointer-events="none"/>`:''}<circle cx="${p.x}" cy="${p.y}" r="${D}" fill="${t.c}" fill-opacity=".22" stroke="${t.c}" stroke-dasharray="6 4" stroke-width="2" pointer-events="none"/><circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${t.c}" fill-opacity=".85" stroke="${s?'var(--ac)':'#fff'}" stroke-width="${s?4:1.5}"/><text x="${p.x}" y="${p.y}" font-size="${r*1.3}" text-anchor="middle" dominant-baseline="central" pointer-events="none">${t.e}</text>${NM?`<text x="${p.x}" y="${p.y+r+16}" font-size="${Math.max(16,r)}" text-anchor="middle" fill="var(--tx)" pointer-events="none">${i+1}</text>`:''}</g>`});
+LY.innerHTML=o+zlab;if(!lt){I();M();ZR();FR();syncList()}}
+function I(){const s=sel&&item(sel);let h;
+if(!s){sel=null;h=tool==='zone'?ZT():tool==='er'?EH():LT.includes(tool)?LH(LD,1):(tool==='cres'||tool==='wpt')?FTP():cur?CH():'<span class="mu">Desenha canteiros com «Canteiro» (arrastar) e coloca plantas com «Plantar» (clicar). Escolhe a planta na lista. Roda do rato = zoom; arrasta o chão para navegar.</span>'}
+else if(sel.k==='f')h=FEH(s);
+else if(sel.k==='z')h=ZH(s)+(tool==='zone'?'<div style="flex-basis:100%"></div>'+ZT():'');
+else if(sel.k==='l')h=LH(s);
+else if(sel.k==='b')h=`Canteiro <input value="${esc(s.n)}" onchange="upd('n',this.value)"> Cor <input type="color" value="${s.c||'#8b5e3c'}" onchange="upd('c',this.value)"> Largura <input type="number" value="${s.w}" onchange="upd('w',this.value)"> cm Altura <input type="number" value="${s.h}" onchange="upd('h',this.value)"> cm <span class="mu">(${(s.w*s.h/1e4).toFixed(2)} m²)</span> Nota <input style="min-width:200px;flex:1" value="${esc(s.note||'')}" placeholder="ex.: tomates e pimentos" onchange="upd('note',this.value)"> <button onclick="del(sel)">Apagar canteiro</button>`;
+else{const t=T(s.t);h=`${t.e} <b>${S.plants.indexOf(s)+1}.</b> Nome <input value="${esc(s.n||t.n)}" onchange="pu('n',this.value)"> Tamanho <input type="number" min="5" style="width:78px" value="${s.sz||''}" placeholder="auto" onchange="pu('sz',this.value)"> cm Nota <input style="min-width:240px;flex:1" value="${esc(s.note||'')}" placeholder="ex.: adubo orgânico em março" onchange="pu('note',this.value)"> <button onclick="cp()" title="Ctrl+C">Copiar</button> <button onclick="ps()" title="Ctrl+V"${CB?'':' disabled'}>Colar</button> <button onclick="del(sel)">Apagar planta</button> <button onclick="ed('${s.t}')">Editar espécie</button><div style="flex-basis:100%"></div><span class="mu">${t.note?'📝 <b>Nota da espécie:</b> '+esc(t.note)+' · ':''}Espécie: ${esc(t.n)} · ${S.plants.filter(q=>q.t===s.t).length} plantas · distância ${t.sp} cm${t.sz?' · tamanho da espécie '+t.sz+' cm':''} · o que alteras aqui afeta só esta planta</span>`}
+IN.innerHTML=h}
+function M(){const c={};S.plants.forEach(p=>c[p.t]=(c[p.t]||0)+1);if(JSON.stringify(c)+S.lib.length+cur!==lsig)L();const a=S.beds.reduce((s,b)=>s+b.w*b.h,0)/1e4;
+SU.innerHTML=`<b>Resumo</b>: ${S.beds.length} canteiros (${a.toFixed(1)} m²), ${S.plants.length} plantas<br>`+Object.entries(c).sort((x,y)=>y[1]-x[1]).map(([t,n])=>`${T(t).e} ${esc(T(t).n)} ×${n}`).join('<br>')}
+function L(){const cn={};S.plants.forEach(p=>cn[p.t]=(cn[p.t]||0)+1);lsig=JSON.stringify(cn)+S.lib.length+cur;const f=nz(QS.value);LB.innerHTML=S.lib.filter(t=>nz(t.n).includes(f)).sort((a,b)=>a.n.localeCompare(b.n,'pt')).map(t=>`<div class="it${t.id===cur?' on':''}${t.id===lh?' mp':''}" data-id="${t.id}" tabindex="0" onclick="pick('${t.id}')" onkeydown="if(event.key==='Enter')pick('${t.id}')"><span>${t.e} ${esc(t.n)} <small>${t.sp} cm · <b>${cn[t.id]||0} ${(cn[t.id]||0)===1?'planta':'plantas'}</b></small>${t.note?' 📝':''}</span><span><button title="Editar" onclick="event.stopPropagation();ed('${t.id}')">✎</button><button title="Remover" onclick="event.stopPropagation();dp('${t.id}')">✕</button></span></div>`).join('')}
+function pick(id){if(cur===id){cur=null;eid=null;$('fm').reset()}else{cur=id;ed(id)}sel=null;L();R()}
+function ed(id){const t=T(id);eid=id;$('fn').value=t.n;$('fs').value=t.sp;$('fe').value=t.e;$('fc').value=t.c;$('fz').value=t.sz||'';$('fo').value=t.note||'';$('dt').open=true}
+function dp(id){if(S.plants.some(p=>p.t===id)&&!confirm('Há plantas deste tipo no plano; serão removidas. Continuar?'))return;
+hp();S.lib=S.lib.filter(t=>t.id!==id);S.plants=S.plants.filter(p=>p.t!==id);if(cur===id)cur=null;save();L();R()}
+function CH(){const t=T(cur);return`${t.e} <b>${esc(t.n)}</b> — ${S.plants.filter(p=>p.t===cur).length} plantas realçadas no mapa. <span class="mu">Edita na barra lateral (aplica-se a todas). «Plantar» para colocar mais; Esc limpa a seleção.</span>`}
+const ZCOL=['#e53935','#8e24aa','#3949ab','#039be5','#00897b','#7cb342','#fdd835','#fb8c00'],ZL=$('zl'),ZBB=new WeakMap();let ZM='auto',zd=null,ZC={},ZF='';
+function zbb(zo){let b=ZBB.get(zo);if(!b||b.n!==zo.pts.length){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,a=0;const q=zo.pts;q.forEach((p,i)=>{x0=Math.min(x0,p[0]);y0=Math.min(y0,p[1]);x1=Math.max(x1,p[0]);y1=Math.max(y1,p[1]);const r=q[(i+1)%q.length];a+=p[0]*r[1]-r[0]*p[1]});b={n:q.length,x0,y0,x1,y1,a:Math.abs(a/2)};ZBB.set(zo,b)}return b}
+function inPoly(x,y,q){let c=false;for(let i=0,j=q.length-1;i<q.length;j=i++){if((q[i][1]>y)!==(q[j][1]>y)&&x<(q[j][0]-q[i][0])*(y-q[i][1])/(q[j][1]-q[i][1])+q[i][0])c=!c}return c}
+function zoneOf(p){let best=null,ba=1e18;for(const zo of S.zones){const b=zbb(zo);if(p.x<b.x0||p.x>b.x1||p.y<b.y0||p.y>b.y1)continue;if(b.a<ba&&inPoly(p.x,p.y,zo.pts)){best=zo;ba=b.a}}return best}
+function cent(q){let a=0,cx=0,cy=0;q.forEach((p,i)=>{const r=q[(i+1)%q.length],c=p[0]*r[1]-r[0]*p[1];a+=c;cx+=(p[0]+r[0])*c;cy+=(p[1]+r[1])*c});a/=2;let c=Math.abs(a)<1?q[0]:[cx/(6*a),cy/(6*a)];
+if(!inPoly(c[0],c[1],q)){const b=zbb({pts:q});let m=1e18,bp=q[0];for(let i=1;i<20;i++)for(let j=1;j<20;j++){const x=b.x0+(b.x1-b.x0)*i/20,y=b.y0+(b.y1-b.y0)*j/20;if(inPoly(x,y,q)){const d=(x-c[0])**2+(y-c[1])**2;if(d<m){m=d;bp=[x,y]}}}c=bp}return c}
+function rdpA(p,e){if(p.length<3)return p;let m=0,k=0;const a=p[0],b=p[p.length-1],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1;
+for(let i=1;i<p.length-1;i++){const d=Math.abs((p[i][0]-a[0])*dy-(p[i][1]-a[1])*dx)/L;if(d>m){m=d;k=i}}
+if(m<=e)return[a,b];const l=rdpA(p.slice(0,k+1),e),r=rdpA(p.slice(k),e);return l.slice(0,-1).concat(r)}
+function rdpRing(p,e){let j=0,m=-1;const a=p[0];for(let i=1;i<p.length;i++){const d=(p[i][0]-a[0])**2+(p[i][1]-a[1])**2;if(d>m){m=d;j=i}}
+const A=rdpA(p.slice(0,j+1),e),B=rdpA(p.slice(j).concat([a]),e);return A.slice(0,-1).concat(B.slice(0,-1))}
+function trace(M,W,H,sx,sy){const D=[[-1,0],[-1,-1],[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1]],at=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&M[y*W+x];
+let cx=sx,cy=sy,bi=0,n=0;const out=[[cx,cy]];
+do{let f=false;for(let k=1;k<=8;k++){const i=(bi+k)%8,nx=cx+D[i][0],ny=cy+D[i][1];if(at(nx,ny)){const pi=(i+7)%8,bx=cx+D[pi][0],by=cy+D[pi][1];cx=nx;cy=ny;const dx=bx-cx,dy=by-cy;bi=D.findIndex(d=>d[0]===dx&&d[1]===dy);out.push([cx,cy]);f=true;break}}
+if(!f)break}while(!(cx===sx&&cy===sy)&&++n<600000);
+out.pop();return out}
+function autoZone(x,y){
+if(!S.bg||S.bgHide)return'Não há fundo visível para detetar a zona. Usa o modo manual.';
+bgPrep();if(!BGA)return'A preparar o fundo… tenta outra vez daqui a um segundo.';
+const{d,w,h}=BGA,k=w/S.bg.w,sx=Math.round(x*k),sy=Math.round(y*k);
+if(sx<0||sy<0||sx>=w||sy>=h)return'Clica dentro da área do fundo.';
+const N=w*h,Wl=new Uint8Array(N);for(let i=0;i<N;i++){const j=i*4;if(d[j+3]>40&&d[j]>150&&d[j+1]<90&&d[j+2]<90)Wl[i]=1}
+if(S.lines.length){const cv=document.createElement('canvas');cv.width=w;cv.height=h;const cx=cv.getContext('2d');cx.scale(k,k);cx.lineCap='round';cx.lineJoin='round';cx.strokeStyle='#000';
+S.lines.filter(l=>!l.kind).forEach(l=>{cx.lineWidth=Math.max(l.w,22);cx.stroke(new Path2D(PD(l)))});const ld=cx.getImageData(0,0,w,h).data;for(let i=0;i<N;i++)if(ld[i*4+3]>40)Wl[i]=1}
+const T1=new Uint8Array(N),B=new Uint8Array(N);
+for(let yy=0;yy<h;yy++){const o=yy*w;for(let xx=0;xx<w;xx++)if(Wl[o+xx])for(let t=-2;t<=2;t++){const q=xx+t;if(q>=0&&q<w)T1[o+q]=1}}
+for(let xx=0;xx<w;xx++)for(let yy=0;yy<h;yy++)if(T1[yy*w+xx])for(let t=-2;t<=2;t++){const q=yy+t;if(q>=0&&q<h)B[q*w+xx]=1}
+if(B[sy*w+sx])return'Clicaste numa linha. Clica no interior da zona.';
+const M=new Uint8Array(N),st=new Int32Array(N);let sp=0,border=false;st[sp++]=sy*w+sx;M[sy*w+sx]=1;
+while(sp){const i=st[--sp],xx=i%w,yy=(i-xx)/w;if(xx===0||yy===0||xx===w-1||yy===h-1)border=true;
+if(xx>0&&!M[i-1]&&!B[i-1]){M[i-1]=1;st[sp++]=i-1}if(xx<w-1&&!M[i+1]&&!B[i+1]){M[i+1]=1;st[sp++]=i+1}
+if(yy>0&&!M[i-w]&&!B[i-w]){M[i-w]=1;st[sp++]=i-w}if(yy<h-1&&!M[i+w]&&!B[i+w]){M[i+w]=1;st[sp++]=i+w}}
+if(border)return'Esta zona não está fechada pelas linhas (há uma falha). Fecha a falha com a ferramenta «Linha» ou usa o modo manual.';
+let fx=-1,fy=-1;for(let i=0;i<N;i++)if(M[i]){fx=i%w;fy=(i-fx)/w;break}
+let ring=trace(M,w,h,fx,fy).map(q=>[(q[0]+.5)/k,(q[1]+.5)/k]);
+ring=rdpRing(ring,10).map(q=>[Math.round(q[0]),Math.round(q[1])]);
+return ring.length>=3?ring:'Não consegui delimitar esta zona.'}
+function newZone(pts){const zo={id:uid(),n:'Zona '+(S.zones.length+1),c:ZCOL[S.zones.length%ZCOL.length],note:'',pts};S.zones.push(zo);sel={k:'z',id:zo.id};return zo}
+function zfin(){if(!zd)return;lastFin=performance.now();lastFinPos=[lastDown.x,lastDown.y];const p=zd.pts.filter((q,i,a)=>!i||q[0]!==a[i-1][0]||q[1]!==a[i-1][1]);zd=null;mp=null;if(p.length>=3){hp();newZone(p);save();stt('Zona criada')}R()}
+function ZT(){return`<b>Zona</b> Modo <select onchange="ZM=this.value;zd=null;I()"><option value="auto"${ZM==='auto'?' selected':''}>automático (clica dentro das linhas)</option><option value="man"${ZM==='man'?' selected':''}>manual (clica nos cantos)</option></select> <span class="mu">${ZM==='auto'?'A zona é delimitada pelas paredes (linhas vermelhas do fundo); tem de estar fechada.':'Clica para marcar os cantos; duplo clique ou Enter termina; Esc cancela.'}</span>`}
+function ZH(zo){return`<b>Zona</b> Nome <input value="${esc(zo.n)}" onchange="uz('n',this.value)"> Cor <input type="color" value="${zo.c}" onchange="uz('c',this.value)"> Nota <input style="min-width:200px;flex:1" value="${esc(zo.note||'')}" placeholder="ex.: pomar, rega manual" onchange="uz('note',this.value)"> <span class="mu">${ZC[zo.id]||0} plantas</span> <button onclick="showList('${zo.id}')">Lista da zona</button> <button onclick="del(sel)">Apagar zona</button><div style="flex-basis:100%"></div><span class="mu">Forma: arrasta os pontos · duplo clique na linha acrescenta um ponto · duplo clique num ponto remove-o</span>`}
+function zedit(e){const zo=item(sel),q=pt(e);if(!zo)return;
+if(e.target.dataset&&e.target.dataset.h==='v'){if(zo.pts.length>3){hp();zo.pts.splice(+e.target.dataset.i,1);ZBB.delete(zo);save();R()}return}
+let bi=-1,bd=1e18,bp=null;zo.pts.forEach((a,i)=>{const b=zo.pts[(i+1)%zo.pts.length],dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy;let t=L?((q.x-a[0])*dx+(q.y-a[1])*dy)/L:0;t=Math.max(0,Math.min(1,t));const px=a[0]+t*dx,py=a[1]+t*dy,d=Math.hypot(q.x-px,q.y-py);if(d<bd){bd=d;bi=i;bp=[Math.round(px),Math.round(py)]}});
+if(bi>=0&&bd<14/z){hp();zo.pts.splice(bi+1,0,bp);ZBB.delete(zo);save();R()}}
+function uz(k,v){hp();const zo=item(sel);zo[k]=v;save();R()}
+function ZR(){ZL.innerHTML=S.zones.length?'<b>Zonas</b>'+S.zones.map(zo=>`<div class="zi${sel&&sel.id===zo.id?' on':''}" onclick="sel={k:'z',id:'${zo.id}'};R()"><span><span style="color:${zo.c}">■</span> ${esc(zo.n)}</span><small>${ZC[zo.id]||0} plantas</small></div>`).join(''):''}
+let lh=null;
+function syncList(){const nl=sel&&sel.k==='p'?(item(sel)||{}).t||null:null;if(nl===lh)return;
+const old=LB.querySelector('.it.mp');if(old)old.classList.remove('mp');const ol=lh;lh=nl;
+if(!lh){if(ol&&eid===ol&&cur!==ol){eid=null;$('fm').reset()}return}
+ed(lh);$('dt').scrollIntoView({block:'nearest'});
+let el=LB.querySelector('.it[data-id="'+lh+'"]');if(!el&&QS.value){QS.value='';L();el=LB.querySelector('.it[data-id="'+lh+'"]')}
+if(!el)return;el.classList.add('mp');const a=el.getBoundingClientRect(),b=LB.getBoundingClientRect();if(a.top<b.top||a.bottom>b.bottom)LB.scrollTop+=a.top-b.top-(b.height-a.height)/2}
+let ER=14,EMD='both',BGA=null,BGS='';
+function bgPrep(){if(!S.bg||BGS===S.bg.src)return;BGS=S.bg.src;BGA=null;const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext('2d');x.drawImage(im,0,0);BGA={d:x.getImageData(0,0,c.width,c.height).data,w:c.width,h:c.height}};im.src=S.bg.src}
+function bgHit(x,y,r){if(!BGA)return true;const k=BGA.w/S.bg.w,cx=x*k,cy=y*k,rr=Math.max(1,r*k),st=Math.max(1,rr/3);
+for(let a=-rr;a<=rr;a+=st)for(let b=-rr;b<=rr;b+=st){if(a*a+b*b>rr*rr)continue;const px=Math.round(cx+a),py=Math.round(cy+b);if(px<0||py<0||px>=BGA.w||py>=BGA.h)continue;if(BGA.d[(py*BGA.w+px)*4+3]>40)return true}return false}
+function bez(b,a,c,e,t){const p1={x:b.x+(c.x-a.x)/6,y:b.y+(c.y-a.y)/6},p2={x:c.x-(e.x-b.x)/6,y:c.y-(e.y-b.y)/6},u=1-t;
+return{x:u*u*u*b.x+3*u*u*t*p1.x+3*u*t*t*p2.x+t*t*t*c.x,y:u*u*u*b.y+3*u*u*t*p1.y+3*u*t*t*p2.y+t*t*t*c.y}}
+function dense(l,st){const q=l.pts,o=[];
+for(let i=0;i<q.length-1;i++){const a=q[i-1]||q[i],b=q[i],c=q[i+1],e=q[i+2]||q[i+1],L=Math.hypot(c.x-b.x,c.y-b.y),n=Math.max(1,Math.ceil(L/st));
+for(let k=0;k<n;k++){const t=k/n;o.push(l.k==='c'&&q.length>2?bez(b,a,c,e,t):{x:b.x+(c.x-b.x)*t,y:b.y+(c.y-b.y)*t})}}
+o.push({x:q[q.length-1].x,y:q[q.length-1].y});return o}
+function rdp(p,e){if(p.length<3)return p;let m=0,k=0;const a=p[0],b=p[p.length-1],dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1;
+for(let i=1;i<p.length-1;i++){const d=Math.abs((p[i].x-a.x)*dy-(p[i].y-a.y)*dx)/L;if(d>m){m=d;k=i}}
+if(m<=e)return[a,b];const l=rdp(p.slice(0,k+1),e),r=rdp(p.slice(k),e);return l.slice(0,-1).concat(r)}
+function erase(x0,y0,x1,y1,d){const r=ER/z,out=[];let ch=false;
+bgPrep();
+if(EMD!=='lines'&&S.bg&&!S.bgHide&&(d.bs||bgHit(x1,y1,r)||bgHit((x0+x1)/2,(y0+y1)/2,r)||bgHit(x0,y0,r))){if(!d.bs){d.bs={p:[],r:Math.max(1,Math.round(r))};(S.bg.er=S.bg.er||[]).push(d.bs)}
+const La=d.bs.p[d.bs.p.length-1],X=Math.round(x1),Y=Math.round(y1);if(!La||Math.hypot(X-La[0],Y-La[1])>=d.bs.r/4)d.bs.p.push([X,Y]);d.mv=1}
+if(EMD==='bg')return;
+const near=p=>{const dx=x1-x0,dy=y1-y0,L=dx*dx+dy*dy;let t=L?((p.x-x0)*dx+(p.y-y0)*dy)/L:0;t=Math.max(0,Math.min(1,t));return Math.hypot(p.x-(x0+t*dx),p.y-(y0+t*dy))<r};
+S.lines.forEach(l=>{const pts=dense(l,Math.max(4,r/3));let hit=false;const keep=pts.map(p=>{const n=near(p);if(n)hit=true;return!n});
+if(!hit){out.push(l);return}
+ch=true;let run=[];const flush=()=>{if(run.length>1)out.push({...l,id:uid(),k:'s',pts:rdp(run,3)});run=[]};
+pts.forEach((p,i)=>{if(keep[i])run.push({x:Math.round(p.x),y:Math.round(p.y)});else flush()});flush()});
+if(ch){S.lines=out;if(sel&&sel.k==='l'&&!S.lines.some(l=>l.id===sel.id))sel=null;d.mv=1}}
+function ecu(q){const c=$('ec');if(tool!=='er'||!q){c.style.display='none';return}c.setAttribute('cx',q.x);c.setAttribute('cy',q.y);c.setAttribute('r',ER/z);c.setAttribute('stroke-width',1.5/z);c.style.display=''}
+function EH(){return`<b>Borracha</b> <span class="mu">arrasta sobre as linhas para apagar partes delas (plantas e canteiros não são afetados).</span> Apagar em <select onchange="EMD=this.value"><option value="both"${EMD==='both'?' selected':''}>linhas e fundo (casa)</option><option value="lines"${EMD==='lines'?' selected':''}>só linhas desenhadas</option><option value="bg"${EMD==='bg'?' selected':''}>só fundo (casa)</option></select> Tamanho <input type="range" min="4" max="60" value="${ER}" oninput="ER=+this.value"> <button onclick="hp();if(S.bg)S.bg.er=[];save();R()">Repor fundo apagado</button>`}
+let CB=null,LM=null;
+document.addEventListener('pointermove',e=>{LM=[e.clientX,e.clientY]});
+function cp(){if(!sel||sel.k!=='p')return;const p=item(sel);if(!p)return;CB={t:p.t,n:p.n,sz:p.sz,note:p.note,x:p.x,y:p.y};stt('Copiada: '+(p.n||T(p.t).n)+' (Ctrl+V para colar)');I()}
+function ps(at){if(!CB)return;if(!S.lib.some(t=>t.id===CB.t)){CB=null;I();return}
+const x=at?at.x:CB.x+80,y=at?at.y:CB.y+80;hp();const q={id:uid(),t:CB.t,x:sn(x),y:sn(y)};if(CB.n)q.n=CB.n;if(CB.sz)q.sz=CB.sz;if(CB.note)q.note=CB.note;
+S.plants.push(q);CB.x=q.x;CB.y=q.y;sel={k:'p',id:q.id};save();R();stt('Colada: '+(q.n||T(q.t).n))}
+function pasteKey(){if(!CB)return;const el=LM&&document.elementFromPoint(LM[0],LM[1]);ps(el&&WR.contains(el)?pt({clientX:LM[0],clientY:LM[1]}):null)}
+function pu(k,v){hp();const p=item(sel);if(k==='sz'){v=+v;if(v>0)p.sz=v;else delete p.sz}else if(k==='n'){v=String(v).trim();const ot=T(p.t);if(v&&v!==ot.n){const ex=S.lib.find(t=>nz(t.n)===nz(v));if(ex)p.t=ex.id;else{const nt={id:uid(),n:v,sp:ot.sp,e:ot.e,c:ot.c};if(ot.sz)nt.sz=ot.sz;S.lib.push(nt);p.t=nt.id}}delete p.n}else p.note=v;save();R()}
+function upd(k,v){hp();const b=item(sel);b[k]=(k==='n'||k==='c'||k==='note')?v:Math.max(10,+v||10);save();R()}
+function del(s){if(!s)return;hp();if(s.k==='b')S.beds=S.beds.filter(b=>b.id!==s.id);else if(s.k==='l')S.lines=S.lines.filter(l=>l.id!==s.id);else if(s.k==='z')S.zones=S.zones.filter(zo=>zo.id!==s.id);else if(s.k==='f')S.feats=S.feats.filter(f=>f.id!==s.id);else S.plants=S.plants.filter(p=>p.id!==s.id);sel=null;save();R()}
+$('fm').onsubmit=e=>{e.preventDefault();hp();const old=T(eid||'x'),sz=+$('fz').value,t={id:eid||uid(),n:$('fn').value.trim(),sp:Math.max(1,+$('fs').value||30),e:$('fe').value.trim()||'🌱',c:$('fc').value,note:$('fo').value.trim()};if(sz>0)t.sz=sz;
+if(!t.n){H.pop();return}const i=S.lib.findIndex(x=>x.id===t.id),ex=S.lib.find(x=>x.id!==t.id&&nz(x.n)===nz(t.n));
+if(ex&&i<0){H.pop();alert('Já existe uma espécie com este nome.');return}
+if(ex){S.plants.forEach(p=>{if(p.t===t.id){p.t=ex.id;delete p.n}});if(t.note&&t.note!==ex.note)ex.note=ex.note?ex.note+' · '+t.note:t.note;S.lib=S.lib.filter(x=>x.id!==t.id);if(cur===t.id)cur=ex.id}
+else{i<0?S.lib.push(t):S.lib[i]=t;
+if(i>=0)S.plants.forEach(p=>{if(p.t!==t.id)return;if(old.n!==t.n)delete p.n;if((old.sz||0)!==(t.sz||0))delete p.sz})}
+eid=null;$('fm').reset();save();L();R()};
+let lastDown={t:0,x:0,y:0},lastFin=-1e9,lastFinPos=[0,0];const nearFin=e=>performance.now()-lastFin<450&&Math.hypot(e.clientX-lastFinPos[0],e.clientY-lastFinPos[1])<10;
+V.onpointerdown=e=>{if(e.button>1)return;if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();const nowT=performance.now(),dbl=nowT-lastDown.t<380&&Math.hypot(e.clientX-lastDown.x,e.clientY-lastDown.y)<8;lastDown={t:nowT,x:e.clientX,y:e.clientY};const q=pt(e),g=e.target.closest('[data-k]');
+if(e.button===1||(tool==='sel'&&!g)){drag={m:'pan',sx:e.clientX,sy:e.clientY,l:WR.scrollLeft,t:WR.scrollTop};V.setPointerCapture(e.pointerId);V.style.cursor='grabbing';e.preventDefault();if(e.button!==1&&sel){sel=null;R()}return}
+if(tool==='cres'){hp();const f={id:uid(),kind:'cres',x:sn(q.x),y:sn(q.y),r:150,ang:90,span:180,w:40,c:'#8d6e63',n:'',note:''};S.feats.push(f);sel={k:'f',id:f.id};drag={m:'cn',o:f,x0:q.x,y0:q.y,mv:1};V.setPointerCapture(e.pointerId);R();return}
+if(tool==='wpt'){hp();const f={id:uid(),kind:'wp',sub:WPD.sub,x:sn(q.x),y:sn(q.y),r:DEFR[WPD.sub],n:'',note:''};S.feats.push(f);sel={k:'f',id:f.id};save();R();return}
+if(tool==='zone'){if(ZM==='auto'){const r=autoZone(q.x,q.y);if(typeof r==='string'){stt(r);return}
+const ar=zbb({pts:r}).a,ex=S.zones.find(zo=>inPoly(q.x,q.y,zo.pts)&&Math.abs(zbb(zo).a-ar)/ar<.05);if(ex){sel={k:'z',id:ex.id};R();stt('Essa zona já existe.');return}
+hp();const zo=newZone(r);save();R();stt('Zona criada: '+zo.n)}else{if(!zd&&nearFin(e))return;(zd=zd||{pts:[]}).pts.push([sn(q.x),sn(q.y)]);mp=null;if(dbl&&zd.pts.length>3)zfin();else R()}return}
+if(tool==='er'){hp();drag={m:'er',lx:q.x,ly:q.y};V.setPointerCapture(e.pointerId);ecu(q);erase(q.x,q.y,q.x,q.y,drag);RA();return}
+if(LT.includes(tool)){if(!ln&&nearFin(e))return;const p0={x:sn(q.x),y:sn(q.y)};if(!ln){sel=null;ln={...LD,id:uid(),pts:[p0]}}else ln.pts.push(p0);mp=null;if(dbl&&ln.pts.length>2)finish();else R();return}
+if(tool==='bed'){hp();const b={id:uid(),x:sn(q.x),y:sn(q.y),w:0,h:0,n:'Canteiro '+(S.beds.length+1)};S.beds.push(b);sel={k:'b',id:b.id};drag={m:'new',o:b,x0:q.x,y0:q.y};V.setPointerCapture(e.pointerId);R();return}
+if(tool==='plant'){if(!cur){IN.innerHTML='<span class="mu">Escolhe primeiro uma planta na lista.</span>';return}
+hp();const p={id:uid(),t:cur,x:sn(q.x),y:sn(q.y)};S.plants.push(p);sel={k:'p',id:p.id};save();R();return}
+if(tool==='del'){if(g)del({k:g.dataset.k,id:g.dataset.id});return}
+if(g){sel={k:g.dataset.k,id:g.dataset.id};if(sel.k==='z'){if(dbl){zedit(e);return}if(e.target.dataset.h==='v'){hp();drag={m:'zv',o:item(sel),i:+e.target.dataset.i};V.setPointerCapture(e.pointerId)}R();return}hp();const o=item(sel);if(sel.k==='f'){drag={m:e.target.dataset.h==='r'?'fr':'fm',o,dx:q.x-o.x,dy:q.y-o.y};V.setPointerCapture(e.pointerId);R();return}if(sel.k==='l'){drag=e.target.dataset.h?{m:'vx',o,i:+e.target.dataset.i}:{m:'ml',o,px:q.x,py:q.y,orig:o.pts.map(p=>({x:p.x,y:p.y}))};V.setPointerCapture(e.pointerId);R();return}
+drag={m:e.target.dataset.h?'rs':'mv',o,ox:o.x,oy:o.y,dx:q.x-o.x,dy:q.y-o.y,c:sel.k==='b'&&!e.target.dataset.h?S.plants.filter(p=>p.x>=o.x&&p.x<=o.x+o.w&&p.y>=o.y&&p.y<=o.y+o.h):[]};V.setPointerCapture(e.pointerId)}else sel=null;R()};
+V.onpointermove=e=>{if(!drag){if(LT.includes(tool)&&ln){const q=pt(e);mp={x:sn(q.x),y:sn(q.y)};RA()}else if(tool==='er')ecu(pt(e));else if(tool==='zone'&&zd){const q=pt(e);mp={x:sn(q.x),y:sn(q.y)};RA()}return}
+if(drag.m==='pan'){WR.scrollLeft=drag.l-(e.clientX-drag.sx);WR.scrollTop=drag.t-(e.clientY-drag.sy);return}
+if(drag.m==='er'){const q=pt(e);ecu(q);erase(drag.lx,drag.ly,q.x,q.y,drag);drag.lx=q.x;drag.ly=q.y;RA();return}
+const q=pt(e),o=drag.o;drag.mv=1;
+if(drag.m==='new'){o.x=sn(Math.min(drag.x0,q.x));o.y=sn(Math.min(drag.y0,q.y));o.w=sn(Math.abs(q.x-drag.x0));o.h=sn(Math.abs(q.y-drag.y0))}
+else if(drag.m==='rs'){o.w=Math.max(20,sn(q.x)-o.x);o.h=Math.max(20,sn(q.y)-o.y)}
+else if(drag.m==='fr'){const dx=q.x-o.x,dy=q.y-o.y;o.r=Math.max(20,Math.round(Math.hypot(dx,dy)));o.ang=Math.round(Math.atan2(dy,dx)*180/Math.PI)}
+else if(drag.m==='fm'){o.x=sn(q.x-drag.dx);o.y=sn(q.y-drag.dy)}
+else if(drag.m==='cn'){const dx=q.x-drag.x0,dy=q.y-drag.y0,L=Math.hypot(dx,dy);if(L>25){o.r=Math.round(L);o.ang=Math.round(Math.atan2(dy,dx)*180/Math.PI)}}
+else if(drag.m==='zv'){ZBB.delete(o);o.pts[drag.i]=[sn(q.x),sn(q.y)]}
+else if(drag.m==='vx'){o.pts[drag.i]={x:sn(q.x),y:sn(q.y)}}
+else if(drag.m==='ml'){const a=sn(q.x-drag.px),b=sn(q.y-drag.py);o.pts=drag.orig.map(p=>({x:p.x+a,y:p.y+b}))}
+else{const nx=sn(q.x-drag.dx),ny=sn(q.y-drag.dy),a=nx-o.x,b=ny-o.y;o.x=nx;o.y=ny;drag.c.forEach(p=>{p.x+=a;p.y+=b});const tx=o.x-drag.ox,ty=o.y-drag.oy;[o.id,...drag.c.map(p=>p.id)].forEach(id=>{const g=LY.querySelector('[data-id="'+id+'"]');if(g)g.setAttribute('transform',`translate(${tx} ${ty})`)});return}
+RA()};
+V.onpointerup=V.onpointercancel=()=>{if(!drag)return;if(drag.m==='pan'){drag=null;V.style.cursor=tool==='sel'?'grab':'crosshair';return}if(drag.m==='new'&&(drag.o.w<20||drag.o.h<20)){S.beds=S.beds.filter(b=>b!==drag.o);sel=null;H.pop()}else if(!drag.mv&&drag.m!=='new')H.pop();drag=null;save();R()};
+document.onkeydown=e=>{const tg=e.target,txt=tg.tagName==='TEXTAREA'||(tg.tagName==='INPUT'&&!/^(range|checkbox|radio|button|file)$/.test(tg.type));
+if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!txt){e.preventDefault();undo();return}
+if(/^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName))return;
+if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='c'){if(sel&&sel.k==='p'){e.preventDefault();cp()}return}
+if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='v'){if(CB){e.preventDefault();pasteKey()}return}if((e.key==='Delete'||e.key==='Backspace')&&!(e.target.closest&&e.target.closest('#lb')))del(sel);if(e.key==='Enter'&&ln)finish();if(e.key==='Enter'&&zd)zfin();if(e.key==='Escape'){ln=null;zd=null;mp=null;cur=null;setTool('sel');sel=null;L();R()}};
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>setTool(b.dataset.t));
+$('pw').onchange=()=>{S.plot.w=Math.max(100,Math.round(+$('pw').value*100)||1000);save();R()};
+$('ph').onchange=()=>{S.plot.h=Math.max(100,Math.round(+$('ph').value*100)||800);save();R()};
+$('zm').oninput=e=>{z=+e.target.value;R()};
+QS.oninput=L;
+$('rs').onclick=()=>{if(confirm('Apagar todos os canteiros e plantas do plano? A lista de plantas mantém-se.')){hp();S.beds=[];S.plants=[];S.lines=[];S.feats=[];sel=null;save();R()}};
+let FH=null,FN='horta.json';
+const FT=[{description:'Plano da horta (JSON)',accept:{'application/json':['.json']}}];
+function stt(m){$('st').textContent=m}
+async function guardar(as){const txt=JSON.stringify(S);
+if(window.showSaveFilePicker){
+try{if(as||!FH){FH=await showSaveFilePicker({suggestedName:FN,types:FT});FN=FH.name}
+const w=await FH.createWritable();await w.write(txt);await w.close();stt('Guardado em '+FN+' às '+new Date().toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}))}
+catch(e){if(e.name!=='AbortError')alert('Não foi possível guardar: '+e.message)}
+}else{let n=FN;if(as){n=prompt('Nome do ficheiro:',FN);if(!n)return}
+FN=/\.json$/i.test(n)?n:n+'.json';const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=FN;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);stt('Descarregado como '+FN+'. Para escolher a pasta e substituir o ficheiro anterior, ativa nas definições do Firefox «Perguntar sempre onde guardar os ficheiros».')}}
+$('sv').onclick=()=>guardar(false);$('ex').onclick=()=>guardar(true);
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();guardar(e.shiftKey)}});
+function loadTxt(t){try{const d=JSON.parse(t);if(!d.beds||!d.plants||!d.lib||!d.plot)throw 0;S=d;H.length=0;sel=null;cur=null;save();init()}catch(x){alert('Ficheiro inválido.')}}
+$('im').onclick=async()=>{if(window.showOpenFilePicker){try{const[hd]=await showOpenFilePicker({types:FT});const f=await hd.getFile();FH=hd;FN=f.name;loadTxt(await f.text());stt('Aberto: '+FN+'. «Guardar» substitui este ficheiro.')}catch(e){}}else $('fi').click()};
+$('fi').onchange=e=>{const f=e.target.files[0];if(!f)return;FH=null;FN=f.name;const r=new FileReader();r.onload=()=>loadTxt(r.result);r.readAsText(f);e.target.value=''};
+function showList(zf){if(zf!==undefined)ZF=zf;const o=$('lo')?$('lo').checked:false;
+const rows=S.plants.map((p,i)=>({p,i,t:T(p.t),nm:p.n||T(p.t).n,z:zoneOf(p)})).filter(r=>(!o||r.p.note||r.t.note)&&(ZF===''||(ZF==='none'?!r.z:r.z&&r.z.id===ZF)))
+.sort((a,b)=>(a.z?a.z.n:'~').localeCompare(b.z?b.z.n:'~','pt')||a.nm.localeCompare(b.nm,'pt')||a.i-b.i);
+const opts=`<option value=""${ZF===''?' selected':''}>Todas as zonas</option>`+S.zones.map(zo=>`<option value="${zo.id}"${ZF===zo.id?' selected':''}>${esc(zo.n)}</option>`).join('')+`<option value="none"${ZF==='none'?' selected':''}>(sem zona)</option>`;
+let last=null,body='';rows.forEach(r=>{const k=r.z?r.z.id:'none';if(ZF===''&&S.zones.length&&k!==last){const cn=rows.filter(q=>(q.z?q.z.id:'none')===k).length;body+=`<tr><th colspan="5" style="background:var(--bg)">${r.z?esc(r.z.n):'(sem zona)'} <span class="mu">— ${cn} plantas${r.z&&r.z.note?' · '+esc(r.z.note):''}</span></th></tr>`;last=k}
+body+=`<tr><td>${r.i+1}<td>${r.t.e} ${esc(r.nm)}<td>${esc([r.t.note,r.p.note].filter(Boolean).join(' · '))}<td>${r.z?esc(r.z.n):''}<td>${(r.p.x/100).toFixed(1)}, ${(r.p.y/100).toFixed(1)}`});
+const zt=ZF&&ZF!=='none'?' — '+esc((S.zones.find(zo=>zo.id===ZF)||{}).n||''):'';
+$('ls').innerHTML=`<div class="np"><button onclick="print()">Imprimir</button> <button onclick="document.body.classList.remove('pl')">Fechar</button> <label>Zona <select onchange="showList(this.value)">${opts}</select></label> <label><input id="lo" type="checkbox" ${o?'checked':''} onchange="showList()"> Só com nota</label></div><h2>Lista de plantas (${rows.length})${zt}</h2><table><tr><th>Nº<th>Planta<th>Nota<th>Zona<th>Posição (m)</tr>${body}</table>`;
+document.body.classList.add('pl')}
+$('bg').onclick=()=>$('bgf').click();
+$('bgf').onchange=e=>{const f=e.target.files[0];if(!f)return;const m=parseFloat((prompt('Largura real da imagem, em metros?',String(S.plot.w/100))||'').replace(',','.'));if(!m)return;
+const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{S.bg={src:r.result,w:m*100,h:m*100*im.height/im.width,o:1};S.bgHide=false;$('nb').textContent='Esconder fundo';save();R()};im.src=r.result};r.readAsDataURL(f);e.target.value=''};
+$('nb').onclick=()=>{if(!S.bg){alert('Não há fundo carregado. Usa «Fundo…» para carregar o fundo-horta.png (largura 100 m).');return}S.bgHide=!S.bgHide;$('nb').textContent=S.bgHide?'Mostrar fundo':'Esconder fundo';save();R()};
+$('bo').oninput=e=>{if(S.bg){S.bg.o=+e.target.value;R()}};
+$('nm').onchange=R;
+const WR=$('wrap');
+WR.addEventListener('wheel',e=>{e.preventDefault();const r=WR.getBoundingClientRect();wmx=e.clientX-r.left;wmy=e.clientY-r.top;wz*=e.deltaY<0?1.15:1/1.15;
+if(wq)return;wq=requestAnimationFrame(()=>{wq=0;const cx=(WR.scrollLeft+wmx-16)/z,cy=(WR.scrollTop+wmy-16)/z;z=Math.max(.03,Math.min(1.5,z*wz));wz=1;$('zm').value=z;R(1);WR.scrollLeft=cx*z+16-wmx;WR.scrollTop=cy*z+16-wmy})},{passive:false});
+function SZ(){const v=S.ic||150;$('is').value=v;$('iv').textContent=(v/100).toString().replace('.',',')+' m';$('rl').checked=!!S.real;$('is').disabled=!!S.real}
+$('is').oninput=e=>{S.ic=+e.target.value;SZ();save();R()};
+$('rl').onchange=e=>{S.real=e.target.checked;SZ();save();R()};
+function PD(l){const q=l.pts;if(!q.length)return'';let d=`M${q[0].x} ${q[0].y}`;
+if(l.k!=='c'||q.length<3){for(let i=1;i<q.length;i++)d+=`L${q[i].x} ${q[i].y}`;return d}
+for(let i=0;i<q.length-1;i++){const a=q[i-1]||q[i],b=q[i],c=q[i+1],e=q[i+2]||c;d+=`C${b.x+(c.x-a.x)/6} ${b.y+(c.y-a.y)/6} ${c.x-(e.x-b.x)/6} ${c.y-(e.y-b.y)/6} ${c.x} ${c.y}`}return d}
+function finish(){if(!ln)return;lastFin=performance.now();lastFinPos=[lastDown.x,lastDown.y];const p=ln.pts.filter((q,i,a)=>!i||q.x!==a[i-1].x||q.y!==a[i-1].y);
+if(p.length>1){hp();ln.pts=p;S.lines.push(ln);sel={k:'l',id:ln.id}}ln=null;mp=null;save();R()}
+const SUBC={main:'#0d47a1',sec:'#1976d2',drip:'#00acc1'},SUBN={main:'Principal',sec:'Secundária',drip:'Gotejamento'},WPN={asp:'Aspersor',tap:'Torneira / ponto de água',res:'Reservatório / cisterna'},WPE={asp:'💦',tap:'🚰',res:'🛢️'},DEFR={asp:400,tap:40,res:150};
+function lenM(l){const p=dense(l,25);let s=0;for(let i=1;i<p.length;i++)s+=Math.hypot(p[i].x-p[i-1].x,p[i].y-p[i-1].y);return s/100}
+function LS(l,d,dl){const base=`fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="${dl?.7:1}" pointer-events="none"`;
+if(l.kind==='swale')return`<path d="${d}" ${base} stroke="${l.c}" stroke-opacity=".38" stroke-width="${l.w}"/><path d="${d}" ${base} stroke="#4e342e" stroke-width="${Math.max(l.w*.1,2/z)}" stroke-dasharray="${10/z} ${6/z}"/>`;
+if(l.kind==='irr'){const da=l.sub==='sec'?`${12/z} ${7/z}`:l.sub==='drip'?`${1.5/z} ${5/z}`:'';return`<path d="${d}" ${base} stroke="${l.c}" stroke-width="${Math.max(l.w,2.5/z)}"${da?` stroke-dasharray="${da}"`:''}/>`}
+return`<path d="${d}" ${base} stroke="${l.c}" stroke-width="${l.w}"/>`}
+function LH(o,nw){const kd=o.kind||'',tt=kd==='swale'?'Swale':kd==='irr'?'Irrigação':'Divisória';
+let h=nw?`<b>${tt}</b> <span class="mu">clica para pôr pontos; duplo clique ou Enter termina.</span> `:`<b>${tt}</b> `;
+if(!nw&&kd)h+=`Nome <input value="${esc(o.n||'')}" placeholder="${kd==='swale'?'ex.: Swale norte':'ex.: Linha principal'}" onchange="ls('n',this.value)"> `;
+if(kd==='irr')h+=`Tipo <select onchange="ls('sub',this.value)">${Object.keys(SUBN).map(k=>`<option value="${k}"${o.sub===k?' selected':''}>${SUBN[k]}</option>`).join('')}</select> Diâmetro <input type="number" min="1" value="${o.dia||''}" style="width:64px" onchange="ls('dia',this.value)"> mm `;
+h+=`Forma <select onchange="ls('k',this.value)"><option value="s"${o.k==='s'?' selected':''}>Recta</option><option value="c"${o.k==='c'?' selected':''}>Curva</option></select> Cor <input type="color" value="${o.c}" onchange="ls('c',this.value)"> ${kd==='swale'?'Largura':'Espessura'} <input type="number" min="1" value="${o.w}" style="width:64px" onchange="ls('w',this.value)"> cm`;
+if(kd==='swale')h+=` Profundidade <input type="number" min="1" value="${o.depth||''}" style="width:64px" onchange="ls('depth',this.value)"> cm`;
+if(!nw)h+=`${kd?` Nota <input style="min-width:160px;flex:1" value="${esc(o.note||'')}" onchange="ls('note',this.value)">`:''} <span class="mu">${lenM(o).toFixed(1)} m</span> <button onclick="del(sel)">Apagar</button>`;
+else if(ln)h+=' <button onclick="finish()">Terminar</button>';return h}
+function FS(f){const s=sel&&sel.id===f.id;
+if(f.kind==='cres'){const r=f.r,a0=(f.ang-f.span/2)*Math.PI/180,a1=(f.ang+f.span/2)*Math.PI/180,am=f.ang*Math.PI/180,d=`M${f.x+r*Math.cos(a0)} ${f.y+r*Math.sin(a0)}A${r} ${r} 0 ${f.span>180?1:0} 1 ${f.x+r*Math.cos(a1)} ${f.y+r*Math.sin(a1)}`;
+return`<g data-k="f" data-id="${f.id}"><path d="${d}L${f.x} ${f.y}Z" fill="${f.c}" fill-opacity=".1" pointer-events="none"/><path d="${d}" fill="none" stroke="transparent" stroke-width="${Math.max(f.w,12/z)}" pointer-events="stroke"/><path d="${d}" fill="none" stroke="${f.c}" stroke-width="${Math.max(f.w,3/z)}" stroke-linecap="round" pointer-events="none"/><path d="${d}" fill="none" stroke="#4e342e" stroke-width="${Math.max(f.w*.1,1.5/z)}" stroke-dasharray="${8/z} ${5/z}" pointer-events="none"/><circle cx="${f.x}" cy="${f.y}" r="${4/z}" fill="#4e342e" fill-opacity=".7" pointer-events="none"/>`+(s?`<circle data-h="r" cx="${f.x+r*Math.cos(am)}" cy="${f.y+r*Math.sin(am)}" r="${7/z}" fill="var(--ac)" stroke="#fff" stroke-width="${1.5/z}"/>`:'')+'</g>'}
+const ri=Math.max(f.sub==='res'?f.r:14,11/z);
+return`<g data-k="f" data-id="${f.id}">`+(f.sub==='asp'?`<circle cx="${f.x}" cy="${f.y}" r="${f.r}" fill="#29b6f6" fill-opacity=".14" stroke="#0288d1" stroke-dasharray="${8/z} ${5/z}" stroke-width="${1.5/z}" pointer-events="none"/>`:'')+`<circle cx="${f.x}" cy="${f.y}" r="${ri}" fill="#0288d1" fill-opacity=".9" stroke="${s?'var(--ac)':'#fff'}" stroke-width="${(s?3:1.5)/z}"/><text x="${f.x}" y="${f.y}" font-size="${ri*1.2}" text-anchor="middle" dominant-baseline="central" pointer-events="none">${WPE[f.sub]||'●'}</text></g>`}
+function FTP(){if(tool==='cres')return'<b>🌙 Meia-lua</b> <span class="mu">clica no centro (a árvore) e arrasta para o lado onde queres o arco; ao soltar fica criada. Depois ajusta raio, orientação e abertura.</span>';
+return`<b>🚰 Ponto de água</b> Tipo <select onchange="WPD.sub=this.value;I()">${Object.keys(WPN).map(k=>`<option value="${k}"${WPD.sub===k?' selected':''}>${WPN[k]}</option>`).join('')}</select> <span class="mu">clica no mapa para colocar.</span>`}
+function FEH(f){const nm=`Nome <input value="${esc(f.n||'')}" onchange="fs('n',this.value)">`,nt=` Nota <input style="min-width:160px;flex:1" value="${esc(f.note||'')}" onchange="fs('note',this.value)"> <button onclick="del(sel)">Apagar</button>`;
+if(f.kind==='cres')return`<b>🌙 Meia-lua</b> ${nm} Raio <input type="number" min="20" value="${f.r}" style="width:70px" onchange="fs('r',this.value)"> cm Orientação <input type="number" value="${f.ang}" style="width:64px" onchange="fs('ang',this.value)">° Abertura <input type="number" min="30" max="350" value="${f.span}" style="width:64px" onchange="fs('span',this.value)">° Largura <input type="number" min="5" value="${f.w}" style="width:64px" onchange="fs('w',this.value)"> cm Cor <input type="color" value="${f.c}" onchange="fs('c',this.value)"> <span class="mu">arco de ${(f.r*f.span*Math.PI/180/100).toFixed(1)} m · arrasta o ponto verde para mudar raio e orientação</span>${nt}`;
+return`<b>${WPE[f.sub]} Ponto de água</b> Tipo <select onchange="fs('sub',this.value)">${Object.keys(WPN).map(k=>`<option value="${k}"${f.sub===k?' selected':''}>${WPN[k]}</option>`).join('')}</select> ${nm} ${f.sub==='asp'?'Alcance':'Raio'} <input type="number" min="10" value="${f.r}" style="width:70px" onchange="fs('r',this.value)"> cm${nt}`}
+function fs(k,v){const o=item(sel);if(!o)return;if(['r','ang','span','w'].includes(k)){v=+v;if(isNaN(v))return;v=k==='r'?Math.max(10,v):k==='span'?Math.max(30,Math.min(350,v)):k==='w'?Math.max(1,v):v}
+hp();o[k]=v;if(k==='sub'){o.r=DEFR[v];WPD.sub=v}save();R()}
+function FR(){const ir={main:0,sec:0,drip:0};let sw=0,ni=0,ns=0;S.lines.forEach(l=>{if(l.kind==='irr'){ir[l.sub||'main']+=lenM(l);ni++}else if(l.kind==='swale'){sw+=lenM(l);ns++}});
+const cr=S.feats.filter(f=>f.kind==='cres').length,wp=S.feats.filter(f=>f.kind==='wp'),ct=k=>wp.filter(f=>f.sub===k).length,row=(a,b)=>`<div style="display:flex;justify-content:space-between;gap:6px;padding:0 6px"><span>${a}</span><small>${b}</small></div>`;
+$('fl').innerHTML=ni||ns||cr||wp.length?'<b>Água e terra</b>'+(ni?row('💧 Irrigação',(ir.main+ir.sec+ir.drip).toFixed(0)+' m')+row('<span class="mu">principal / secundária / gotejamento</span>',ir.main.toFixed(0)+' / '+ir.sec.toFixed(0)+' / '+ir.drip.toFixed(0)+' m'):'')+(ns?row('〰 Swales ('+ns+')',sw.toFixed(0)+' m'):'')+(cr?row('🌙 Meias-luas',cr):'')+(wp.length?row('🚰 Pontos de água',ct('asp')+' aspersores · '+ct('tap')+' torneiras · '+ct('res')+' reserv.'):''):''}
+function ls(k,v){const o=sel&&sel.k==='l'?item(sel):LD;if(o!==LD)hp();o[k]=(k==='w'||k==='dia'||k==='depth')?Math.max(1,+v||1):v;if(k==='sub')o.c=SUBC[v]||o.c;if(ln&&o===LD){ln[k]=o[k];if(k==='sub')ln.c=o.c}save();R()}
+V.onmousedown=e=>e.preventDefault();V.ondragstart=e=>e.preventDefault();
+V.onpointerleave=()=>{if(!drag)ecu(null)};
+V.ondblclick=e=>{if(LT.includes(tool)&&ln)finish();if(tool==='zone'&&zd)zfin();if(tool==='sel'&&sel&&sel.k==='z')zedit(e)};
+const EML='🌳 🌲 🌴 🌵 🎋 🪴 🌱 🌿 ☘️ 🍀 🍃 🍂 🍁 🌾 🍄 🍎 🍏 🍐 🍊 🍋 🍌 🍉 🍇 🍓 🫐 🍈 🍒 🍑 🥭 🍍 🥥 🥝 🫒 🍅 🍆 🥑 🥦 🥬 🥒 🌶️ 🫑 🌽 🥕 🧄 🧅 🥔 🍠 🫘 🫛 🥜 🌰 🌸 💮 🌹 🥀 🌺 🌻 🌼 🌷 🪻 🪷 🐝 🦋 🐛 🐌 💧 🪨 🪵 🏠 ⛲ 🚜 🔧 ⭐ ❤️ 💜 🔴 🟠 🟡 🟢 🔵 🟣 🟤 ⚫ ⚪'.split(' ');
+$('ep').innerHTML=EML.map(e=>`<button type="button" onclick="$('fe').value=this.textContent">${e}</button>`).join('');
+const IPMA='https://api.ipma.pt/open-data/',WXID=1070500,WXA='EVR';
+let WX={cfg:{tmax:35,tmin:3,rain:50,seco:25,secoDias:10,lastRain:'',notif:false},data:null,warn:null,types:null,stamp:0,err:''};
+const wxjs=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const wxDay=d=>new Date(d+'T12:00:00').toLocaleDateString('pt-PT',{weekday:'short',day:'2-digit',month:'2-digit'});
+const wxNum=v=>String(v).replace('.',',');
+const WXL={yellow:'amarelo',orange:'laranja',red:'vermelho'};
+function wxDesc(id){const t=WX.types&&WX.types.find(x=>x.idWeatherType===+id);return t?t.descWeatherTypePT:'—'}
+function wxEmoji(id){id=+id;if([1].includes(id))return'☀️';if(id===2)return'🌤️';if(id===3)return'⛅';if([4,5,25,27].includes(id))return'☁️';if([16,17,26].includes(id))return'🌫️';if(id===18)return'🌨️';if([19,20,23].includes(id))return'⛈️';if(id===22)return'❄️';if(id>=6&&id<=15)return'🌧️';return'🌡️'}
+function wxFlags(x){const c=WX.cfg,f=[],tx=parseFloat(x.tMax),tn=parseFloat(x.tMin),pr=parseFloat(x.precipaProb);
+if(tx>=c.tmax)f.push('🔥 máxima '+wxNum(tx)+'°C');if(tn<=c.tmin)f.push('❄️ mínima '+wxNum(tn)+'°C');if(pr>=c.rain)f.push('🌧️ chuva '+wxNum(pr)+'%');return f}
+function wxAlerts(){const items=[];((WX.data&&WX.data.data)||[]).forEach(x=>{const f=wxFlags(x);if(f.length)items.push({date:x.forecastDate,msgs:f})});
+const warns=(Array.isArray(WX.warn)?WX.warn:[]).filter(w=>(w.idAreaAviso||w.warningIdArea)===WXA&&w.awarenessLevelID&&w.awarenessLevelID!=='green');return{items,warns,dry:wxDryA()}}
+function wxText(al){return al.items.map(i=>wxDay(i.date)+': '+i.msgs.join(', ')).concat(al.warns.map(w=>'Aviso IPMA: '+w.awarenessTypeName+' ('+(WXL[w.awarenessLevelID]||w.awarenessLevelID)+')')).concat(al.dry?['☀️ '+al.dry.total+' dias seguidos sem chuva']:[]).join(' · ')}
+function wxSig(al){return JSON.stringify({i:al.items,w:al.warns,s:al.dry?al.dry.fase:null})}
+function wxHist(){const h=wxjs('planeador-wx-hist',{});((WX.data&&WX.data.data)||[]).forEach(d=>{h[d.forecastDate]=parseFloat(d.precipaProb)});
+const ks=Object.keys(h).sort();ks.slice(0,Math.max(0,ks.length-60)).forEach(k=>delete h[k]);localStorage.setItem('planeador-wx-hist',JSON.stringify(h));return h}
+const wxSd=(x,n)=>{const y=new Date(x+'T12:00:00Z');y.setUTCDate(y.getUTCDate()+n);return y.toISOString().slice(0,10)};
+function wxDry(){const d=(WX.data&&WX.data.data)||[];if(!d.length)return null;const h=wxjs('planeador-wx-hist',{}),c=WX.cfg;let pa=0,pr=0;
+for(let x=wxSd(d[0].forecastDate,-1);;x=wxSd(x,-1)){const v=h[x],dry=v!==undefined?v<c.seco:!!(c.lastRain&&x>c.lastRain);if(!dry||pa>400)break;pa++}
+for(const x of d){if(parseFloat(x.precipaProb)<c.seco)pr++;else break}
+const total=pr?pa+pr:0;return{total,pa,pr,fase:total>c.secoDias?Math.floor((total-c.secoDias-1)/5):null}}
+function wxDryA(){const s=wxDry();return s&&s.fase!==null?s:null}
+function wxBanner(){const al=wxAlerts(),n=al.items.length+al.warns.length+(al.dry?1:0),b=$('wb');$('wxb').textContent='☁ Meteorologia'+(n?' ⚠ '+n:'');
+const sig=wxSig(al);if(!n||localStorage.getItem('planeador-wx-dis')===sig){b.style.display='none';return al}
+b.className=al.warns.some(w=>w.awarenessLevelID!=='yellow')?'red':'';b.style.display='flex';
+b.innerHTML=`<b>⚠ Évora:</b> <span style="flex:1">${esc(wxText(al))}</span><button onclick="wxOpen()">Ver detalhes</button><button onclick="wxDismiss()" title="Esconder até haver novidades">×</button>`;return al}
+function wxDismiss(){localStorage.setItem('planeador-wx-dis',wxSig(wxAlerts()));$('wb').style.display='none'}
+function wxNotify(al){if(!WX.cfg.notif||!('Notification' in window)||Notification.permission!=='granted')return;const n=al.items.length+al.warns.length+(al.dry?1:0);if(!n)return;
+const sig=wxSig(al);if(localStorage.getItem('planeador-wx-ntf')===sig)return;localStorage.setItem('planeador-wx-ntf',sig);try{new Notification('Horta · Évora',{body:wxText(al)})}catch(e){}}
+async function wxRefresh(){const j=u=>fetch(IPMA+u,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+try{const[f,w]=await Promise.all([j('forecast/meteorology/cities/daily/'+WXID+'.json'),j('forecast/warnings/warnings_www.json').catch(()=>null)]);
+WX.data=f;WX.warn=w;WX.stamp=Date.now();WX.err='';wxHist();localStorage.setItem('planeador-wx-cache',JSON.stringify({f,w,t:WX.stamp}));
+if(!WX.types){try{WX.types=(await j('weather-type-classe.json')).data;localStorage.setItem('planeador-wx-types',JSON.stringify(WX.types))}catch(e){}}}
+catch(e){WX.err='Sem ligação ao IPMA neste momento'+(WX.data?'; a mostrar os últimos dados guardados.':'.')}
+const al=wxBanner();wxNotify(al);if(document.body.classList.contains('wx'))wxPanel()}
+function wxCfg(k,v){if(k==='notif'){WX.cfg.notif=!!v}else if(k==='lastRain'){WX.cfg.lastRain=v||''}else{const n=parseFloat(String(v).replace(',','.'));if(!isNaN(n))WX.cfg[k]=n}localStorage.setItem('planeador-wx-cfg',JSON.stringify(WX.cfg));wxBanner();wxPanel()}
+async function wxNtf(){if(!('Notification' in window)){alert('Este browser não suporta notificações.');return}
+if(WX.cfg.notif){wxCfg('notif',false);return}
+let p=Notification.permission;if(p!=='granted')p=await Notification.requestPermission();
+if(p==='granted'){wxCfg('notif',true);wxNotify(wxAlerts())}else alert('O browser não permitiu notificações. Podes autorizá-las nas definições do site.')}
+function wxOpen(){document.body.classList.add('wx');wxPanel();if(!WX.data||Date.now()-WX.stamp>10*60*1000)wxRefresh()}
+function wxPanel(){const c=WX.cfg,d=(WX.data&&WX.data.data)||[],al=wxAlerts();
+const rows=d.map(x=>{const f=wxFlags(x);return`<tr${f.length?' style="background:var(--bg);font-weight:600"':''}><td>${wxDay(x.forecastDate)}<td>${wxEmoji(x.idWeatherType)} ${esc(wxDesc(x.idWeatherType))}<td>${wxNum(x.tMin)}°<td>${wxNum(x.tMax)}°<td>${wxNum(x.precipaProb)}%<td>${esc(x.predWindDir||'')}<td>${f.join(' · ')}`}).join('');
+const ws=al.warns.length?al.warns.map(w=>`<li><b>${esc(w.awarenessTypeName)}</b> (${esc(WXL[w.awarenessLevelID]||w.awarenessLevelID)}) ${esc(String(w.startTime).replace('T',' ').slice(0,16))} → ${esc(String(w.endTime).replace('T',' ').slice(0,16))}${w.text?'<br><span class="mu">'+esc(w.text)+'</span>':''}</li>`).join(''):'<li class="mu">Sem avisos amarelos, laranja ou vermelhos para o distrito de Évora.</li>';
+$('wp').innerHTML=`<div class="np"><button onclick="document.body.classList.remove('wx')">Fechar</button> <button onclick="wxRefresh()">Atualizar</button> <button onclick="wxNtf()">${c.notif?'🔔 Notificações ligadas (desligar)':'🔕 Ativar notificações do browser'}</button></div>
+<h2>Meteorologia — Évora</h2>
+<div class="cf"><b>Avisar quando:</b> <label>🔥 máxima ≥ <input type="number" step="0.5" value="${c.tmax}" style="width:70px" onchange="wxCfg('tmax',this.value)"> °C</label> <label>❄️ mínima ≤ <input type="number" step="0.5" value="${c.tmin}" style="width:70px" onchange="wxCfg('tmin',this.value)"> °C</label> <label>🌧️ probabilidade de chuva ≥ <input type="number" step="5" value="${c.rain}" style="width:70px" onchange="wxCfg('rain',this.value)"> %</label></div>
+<div class="cf"><b>Seca:</b> <label>avisar com mais de <input type="number" step="1" min="1" value="${c.secoDias}" style="width:60px" onchange="wxCfg('secoDias',this.value)"> dias seguidos com chuva abaixo de <input type="number" step="5" value="${c.seco}" style="width:60px" onchange="wxCfg('seco',this.value)"> %</label> <label>Última vez que choveu (opcional) <input type="date" value="${esc(c.lastRain||'')}" onchange="wxCfg('lastRain',this.value)"></label></div>
+${(()=>{const s=wxDry(),hk=Object.keys(wxjs('planeador-wx-hist',{})).sort()[0];return s?`<p>☀️ <b>Dias seguidos sem chuva:</b> ${s.total} <span class="mu">(${s.pa} já passados + ${s.pr} previstos)${hk?' · registo desde '+wxDay(hk):''}${s.total&&s.fase===null?' · abaixo do limite de aviso':''}</span></p>`:''})()}
+${WX.err?'<p style="color:#b3261e"><b>'+esc(WX.err)+'</b></p>':''}
+<table><tr><th>Dia<th>Tempo<th>Mín<th>Máx<th>Chuva<th>Vento<th>Alertas</tr>${rows||'<tr><td colspan="7" class="mu">A carregar… (é preciso ligação à internet)</tr>'}</table>
+<h3>Avisos do IPMA (distrito de Évora)</h3><ul>${ws}</ul>
+<p class="mu">Previsão de 5 dias para Évora${WX.data&&WX.data.dataUpdate?' · atualizada pelo IPMA em '+esc(String(WX.data.dataUpdate).replace('T',' ').slice(0,16)):''}. Fonte: <a href="https://www.ipma.pt/pt/otempo/prev-sam/?p=EVR" target="_blank" rel="noopener">IPMA – Instituto Português do Mar e da Atmosfera</a>. A página verifica de hora a hora enquanto estiver aberta.</p>`}
+function wxInit(){WX.cfg=Object.assign(WX.cfg,wxjs('planeador-wx-cfg',{}));const c=wxjs('planeador-wx-cache',null);if(c){WX.data=c.f;WX.warn=c.w;WX.stamp=c.t}WX.types=wxjs('planeador-wx-types',null);wxBanner();wxRefresh();setInterval(wxRefresh,60*60*1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-WX.stamp>30*60*1000)wxRefresh()})}
+function init(){S.lines=S.lines||[];S.zones=S.zones||[];S.feats=S.feats||[];$('pw').value=S.plot.w/100;$('ph').value=S.plot.h/100;z=Math.min(.6,Math.max(.03,(innerWidth-330)/S.plot.w));$('zm').value=z;$('bo').value=(S.bg&&S.bg.o)||1;SZ();$('nb').textContent=S.bgHide?'Mostrar fundo':'Esconder fundo';setTool('sel');L();R()}
+init();wxInit();
+
+/* ---- sincronização com o Drive (quando aberto dentro da app Horta) ---- */
+if(innerWidth<=760)document.body.classList.add('nop');
+$('tg').onclick=()=>{document.body.classList.toggle('nop');setTimeout(()=>{try{R()}catch(e){}},50)};
+$('lb').addEventListener('click',e=>{if(innerWidth<=760&&e.target.closest('.it')&&!e.target.closest('button'))document.body.classList.add('nop')});
+function fitZ(){const w=$('wrap').clientWidth-34,h=$('wrap').clientHeight-34;if(w<50||h<50)return;z=Math.min(1.5,Math.max(.03,Math.min(w/S.plot.w,h/S.plot.h)));$('zm').value=z;R()}
+if(innerWidth<=760){setTimeout(fitZ,0)}
+const HA=(window.parent&&window.parent!==window)?window.parent.HA:null,SYK='planeador-sync';
+let syT=null,syBusy=false;
+const hhmm=()=>new Date().toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'});
+async function syncNow(){if(!HA)return;if(syBusy){syncLater();return}syBusy=true;try{stt('☁ A sincronizar…');await HA.guardarPlano(JSON.stringify(S));try{localStorage.removeItem(SYK)}catch(e){}stt('☁ Guardado no Drive às '+hhmm())}catch(e){stt('⚠ Só neste aparelho ('+(e.message==='OFFLINE'?'sem ligação':/LOGIN|SETUP/.test(e.message)?'sessão Google expirada: toca em «Alertas» e entra outra vez':e.message)+'); volto a tentar quando guardares outra vez.')}syBusy=false}
+function syncLater(){clearTimeout(syT);syT=setTimeout(syncNow,2500)}
+if(HA){const _sv=save;save=function(){_sv();try{localStorage.setItem(SYK,'1')}catch(e){}syncLater()};
+$('sv').onclick=()=>{try{localStorage.setItem(SYK,'1')}catch(e){}clearTimeout(syT);syncNow()};$('sv').textContent='☁ Sincronizar';$('sv').title='Guardar já no Google Drive (acontece também automaticamente)';
+$('ex').textContent='Descarregar ficheiro';
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.stopImmediatePropagation();e.preventDefault();$('sv').onclick()}},true);
+(async()=>{try{if(localStorage.getItem(SYK)){syncNow();return}
+stt('☁ A ler o plano do Drive…');const r=await HA.lerPlano();
+if(r&&r.texto){let d=null;try{d=JSON.parse(r.texto)}catch(e){}
+if(d&&d.beds&&d.plants&&d.lib&&d.plot){if(JSON.stringify(d)!==JSON.stringify(S)){S=d;H.length=0;sel=null;cur=null;const _s=save;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}init();if(innerWidth<=760)fitZ();if(!r.app)syncLater()}stt('☁ Plano do Drive carregado às '+hhmm())}}
+else stt('')}catch(e){stt('Sem ligação ao Drive: a usar a cópia deste aparelho.')}})()}
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 /* Service worker: guarda a app no aparelho para abrir depressa e sem rede. */
-const V = 'horta-v2';
-const SHELL = ['./', 'index.html', 'api.js', 'config.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
+const V = 'horta-v3';
+const SHELL = ['./', 'index.html', 'planeador.html', 'api.js', 'config.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim()));
