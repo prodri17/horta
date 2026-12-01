@@ -1,6 +1,6 @@
 /* Configuração da app Horta (não contém segredos: o ID de cliente Google é público por natureza). */
 const CFG = {
-  clientId: '',                              // preenchido na configuração da Google Cloud
+  clientId: '303995185032-985qlq6uutf5ftvvgcpu5neffivr2msn.apps.googleusercontent.com',                              // preenchido na configuração da Google Cloud
   loginHint: 'pedrorodrigues17@hotmail.com', // conta sugerida no login
   plano: 'horta.json',                       // ficheiro do plano no Google Drive
   telemovel: 'horta-telemovel.json',         // tarefas, listas e notas (criado pela app)
