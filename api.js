@@ -121,16 +121,26 @@ async function desagendar(id) {
 const IPMA = 'https://api.ipma.pt/open-data/';
 const somaDias = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 const pchuva = d => parseFloat(d.precipitaProb ?? d.precipaProb);
-function secaCalc(prev, h, c) {
+function secaCalc(prev, h, c, mm) {
   const hoje = prev[0].forecastDate;
   let passados = 0, previstos = 0;
   for (let d = somaDias(hoje, -1); passados < 400; d = somaDias(d, -1)) {
-    const seco = h[d] !== undefined ? h[d] < c.secoLimiar : !!(c.ultimaChuva && d > c.ultimaChuva);
+    const seco = (mm && mm[d] !== undefined) ? mm[d] < (c.secoMm || 1) : h[d] !== undefined ? h[d] < c.secoLimiar : !!(c.ultimaChuva && d > c.ultimaChuva);
     if (!seco) break;
     passados++;
   }
   for (const x of prev) { if (pchuva(x) < c.secoLimiar) previstos++; else break; }
   return { passados, previstos, total: previstos ? passados + previstos : 0 };
+}
+/* Chuva realmente caída (mm por dia) nos últimos 60 dias, Open-Meteo (sem chave, sem registo). */
+async function chuvaReal() {
+  try {
+    const u = 'https://api.open-meteo.com/v1/forecast?latitude=' + CFG.lat + '&longitude=' + CFG.lon + '&daily=precipitation_sum&past_days=60&forecast_days=1&timezone=Europe%2FLisbon';
+    const j = await (await fetch(u)).json(), o = {};
+    j.daily.time.forEach((d, i) => { if (j.daily.precipitation_sum[i] != null) o[d] = j.daily.precipitation_sum[i]; });
+    LS.set('horta-mm', o);
+    return o;
+  } catch (e) { return LS.get('horta-mm') || {}; }
 }
 async function meteoMovel(M) {
   const c = Object.assign({ tmax: 35, tmin: 3, chuva: 50, secoDias: 10, secoLimiar: 25 }, M.cfg || {});
@@ -139,10 +149,11 @@ async function meteoMovel(M) {
     let avisos = [];
     try { avisos = (await (await fetch(IPMA + 'forecast/warnings/warnings_www.json')).json()).filter(w => (w.idAreaAviso || w.warningIdArea) === CFG.area && w.awarenessLevelID && w.awarenessLevelID !== 'green'); } catch (e) { /* opcional */ }
     M.hist = M.hist || {};
+    const mm = await chuvaReal();
     prev.data.forEach(d => { M.hist[d.forecastDate] = pchuva(d); });
     const ks = Object.keys(M.hist).sort();
     ks.slice(0, Math.max(0, ks.length - 45)).forEach(k => delete M.hist[k]);
-    const W = { prev: prev.data, atualizado: prev.dataUpdate, avisos, seca: secaCalc(prev.data, M.hist, c), cfg: c };
+    const W = { prev: prev.data, atualizado: prev.dataUpdate, avisos, seca: secaCalc(prev.data, M.hist, c, mm), cfg: c };
     LS.set('horta-w', W);
     return W;
   } catch (e) {
