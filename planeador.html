@@ -8,7 +8,7 @@
 :root{--bg:#e9eee9;--pn:#fbfcfb;--tx:#1f2a24;--mu:#66736b;--ac:#2f6b4f;--bd:#cfd8d1;--bed:#8b5e3c;--gr:#dde5df;color-scheme:light}
 @media (prefers-color-scheme:dark){:root{--bg:#161c18;--pn:#202823;--tx:#e6ede8;--mu:#93a39a;--ac:#6fcf97;--bd:#33403a;--bed:#b98458;--gr:#2a342e;color-scheme:dark}}
 *{box-sizing:border-box}
-body{margin:0;height:100vh;display:flex;flex-direction:column;font:14px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--tx)}
+body{margin:0;height:100vh;display:flex;flex-direction:column;font:14px/1.4 system-ui,"EmojiNovo",sans-serif;background:var(--bg);color:var(--tx)}
 header,#in{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;background:var(--pn)}
 header{border-bottom:1px solid var(--bd)}
 #in{border-top:1px solid var(--bd);min-height:46px}
@@ -58,6 +58,7 @@ body.wx #wp{display:block}
 #tg{display:none}
 @media (max-width:760px){#tg{display:inline-block}body.nop aside{display:none}#in{max-height:64px;overflow:auto;font-size:12px;padding:4px 10px;min-height:0}}
 #cv g[data-k=f]{cursor:move}
+@font-face{font-family:'EmojiNovo';src:url(emoji-novos.ttf) format('truetype');font-display:swap;unicode-range:U+1FAD0-1FADF,U+1FA74,U+1FAB4-1FABF,U+1FAA8,U+1FAB5,U+1FACE}
 </style>
 </head>
 <body>
@@ -473,11 +474,12 @@ else stt('')}catch(e){stt('Sem ligação ao Drive: a usar a cópia deste aparelh
 const SUB={'🫒':'🌳','🫑':'🌶️','🫐':'🍇','🪴':'🌱','🫘':'🌰','🫛':'🥜','🪻':'🌷','🪷':'🌸','🪨':'⛰️','🪵':'🌰','🫚':'🌿','🫜':'🥕','🪹':'🌿','🪺':'🌿','🫎':'🐴'};
 const rx=new RegExp(Object.keys(SUB).join('|'),'g'),bad={};
 const cv=document.createElement('canvas');cv.width=cv.height=40;const cx=cv.getContext('2d',{willReadFrequently:true});
-function ok(ch){if(ch in bad)return !bad[ch];let good=true;try{cx.clearRect(0,0,40,40);cx.font='28px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';cx.textBaseline='top';cx.fillStyle='#ff0000';cx.fillText(ch,2,2);const d=cx.getImageData(0,0,40,40).data;let col=false,any=false;for(let i=0;i<d.length;i+=4){if(d[i+3]>40){any=true;if(d[i+1]>40||d[i+2]>40){col=true;break}}}good=any&&col}catch(e){good=true}bad[ch]=!good;return good}
+function ok(ch){if(ch in bad)return !bad[ch];let good=true;try{cx.clearRect(0,0,40,40);cx.font='28px "EmojiNovo","Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';cx.textBaseline='top';cx.fillStyle='#ff0000';cx.fillText(ch,2,2);const d=cx.getImageData(0,0,40,40).data;let col=false,any=false;for(let i=0;i<d.length;i+=4){if(d[i+3]>40){any=true;if(d[i+1]>40||d[i+2]>40){col=true;break}}}good=any&&col}catch(e){good=true}bad[ch]=!good;return good}
 function fix(n){if(n.nodeType===3){const v=n.nodeValue;rx.lastIndex=0;if(rx.test(v)){rx.lastIndex=0;const w=v.replace(rx,m=>ok(m)?m:SUB[m]);if(w!==v)n.nodeValue=w}rx.lastIndex=0;return}
 if(n.nodeType===1&&!/^(SCRIPT|STYLE|TEXTAREA|INPUT)$/.test(n.tagName))for(let c=n.firstChild;c;c=c.nextSibling)fix(c)}
 const mo=new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')fix(m.target);else m.addedNodes.forEach(fix)}});
-fix(document.body);mo.observe(document.body,{childList:true,subtree:true,characterData:true});
+const go=()=>{fix(document.body);mo.observe(document.body,{childList:true,subtree:true,characterData:true})};
+Promise.race([document.fonts.load('28px EmojiNovo','🫒🫑🫐🪴'),new Promise(r=>setTimeout(r,2500))]).then(go,go);
 window.EJ=s=>String(s).replace(rx,m=>ok(m)?m:SUB[m]);
 })();
 </script>
