@@ -467,6 +467,19 @@ stt('☁ A ler o plano do Drive…');const r=await HA.lerPlano();
 if(r&&r.texto){let d=null;try{d=JSON.parse(r.texto)}catch(e){}
 if(d&&d.beds&&d.plants&&d.lib&&d.plot){if(JSON.stringify(d)!==JSON.stringify(S)){S=d;H.length=0;sel=null;cur=null;const _s=save;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}init();if(innerWidth<=760)fitZ();if(!r.app)syncLater()}stt('☁ Plano do Drive carregado às '+hhmm())}}
 else stt('')}catch(e){stt('Sem ligação ao Drive: a usar a cópia deste aparelho.')}})()}
+
+/* ---- emojis recentes: se o aparelho não os sabe desenhar, mostra um parecido (só no ecrã; os dados não mudam) ---- */
+(function(){
+const SUB={'🫒':'🌳','🫑':'🌶️','🫐':'🍇','🪴':'🌱','🫘':'🌰','🫛':'🥜','🪻':'🌷','🪷':'🌸','🪨':'⛰️','🪵':'🌰','🫚':'🌿','🫜':'🥕','🪹':'🌿','🪺':'🌿','🫎':'🐴'};
+const rx=new RegExp(Object.keys(SUB).join('|'),'g'),bad={};
+const cv=document.createElement('canvas');cv.width=cv.height=40;const cx=cv.getContext('2d',{willReadFrequently:true});
+function ok(ch){if(ch in bad)return !bad[ch];let good=true;try{cx.clearRect(0,0,40,40);cx.font='28px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';cx.textBaseline='top';cx.fillStyle='#ff0000';cx.fillText(ch,2,2);const d=cx.getImageData(0,0,40,40).data;let col=false,any=false;for(let i=0;i<d.length;i+=4){if(d[i+3]>40){any=true;if(d[i+1]>40||d[i+2]>40){col=true;break}}}good=any&&col}catch(e){good=true}bad[ch]=!good;return good}
+function fix(n){if(n.nodeType===3){const v=n.nodeValue;rx.lastIndex=0;if(rx.test(v)){rx.lastIndex=0;const w=v.replace(rx,m=>ok(m)?m:SUB[m]);if(w!==v)n.nodeValue=w}rx.lastIndex=0;return}
+if(n.nodeType===1&&!/^(SCRIPT|STYLE|TEXTAREA|INPUT)$/.test(n.tagName))for(let c=n.firstChild;c;c=c.nextSibling)fix(c)}
+const mo=new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')fix(m.target);else m.addedNodes.forEach(fix)}});
+fix(document.body);mo.observe(document.body,{childList:true,subtree:true,characterData:true});
+window.EJ=s=>String(s).replace(rx,m=>ok(m)?m:SUB[m]);
+})();
 </script>
 </body>
 </html>
